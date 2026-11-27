@@ -1,0 +1,13 @@
+# Data: raw dataset is downloaded separately; everything else is regenerated from it
+data/
+
+# Secrets
+.env
+
+# Environment / tooling
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
