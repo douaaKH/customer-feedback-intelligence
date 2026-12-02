@@ -1,6 +1,10 @@
 # Data: raw dataset is downloaded separately; everything else is regenerated from it
 data/
 
+# Labeling sheets contain review text; only labels (by review_id) are committed
+eval/*_labeling.xlsx
+~$*
+
 # Secrets
 .env
 

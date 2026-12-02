@@ -5,6 +5,7 @@ description = "Customer feedback intelligence on Lebanese Arabic reviews (OCLAR)
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "openpyxl>=3.1.5",
     "pandas>=2.2",
     "python-dotenv>=1.0",
 ]
