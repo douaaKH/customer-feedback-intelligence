@@ -16,3 +16,10 @@ PROMPTS_DIR = ROOT / "prompts"
 RAW_REVIEWS_CSV = RAW_DIR / "OCLAR - Opinion Corpus for Lebanese Arabic Reviews.csv"
 
 BUSINESS = os.getenv("CFI_BUSINESS", "Barbar")
+
+# Any OpenAI-compatible endpoint (Gemini, Groq, OpenRouter, Ollama, ...)
+LLM_BASE_URL = os.getenv("LLM_BASE_URL")
+LLM_API_KEY = os.getenv("LLM_API_KEY")
+LLM_MODEL = os.getenv("LLM_MODEL")
+LLM_RPM = float(os.getenv("LLM_RPM") or 0)  # client-side throttle; 0 disables it
+LLM_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT")  # only sent if set; not all providers accept it
