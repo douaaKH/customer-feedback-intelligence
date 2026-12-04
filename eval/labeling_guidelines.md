@@ -35,7 +35,7 @@ Tag every topic the reviewer expresses an opinion about, each with `+` (positive
 | `price` | Cost, value for money | "غالي جدا", "أرخص سعر في بيروت" |
 | `service` | Staff attitude, politeness, hospitality, order accuracy | "المعامله سيئه", "الخدمة أكثر من رائعة" |
 | `speed` | Waiting time, delays, fast or slow service | "الطلبات تتاخر كثيرا" |
-| `place` | Seating, space, crowding, noise, ambiance, location | "صجة وعجقة", "المكان ليس واسع" |
+| `place` | Specific physical attributes: seating, space, crowding, noise, ambiance, decor, view, location | "صجة وعجقة", "المكان ليس واسع" |
 | `cleanliness` | Hygiene of food, place, or staff | "من انضف المحلات" |
 | `variety` | Range of menu options | "كل انواع الاكل متوفرة" |
 | `other` | A specific aspect not listed above (delivery, parking, hours...) | |
@@ -44,6 +44,9 @@ Rules:
 
 - No topic for generic praise or criticism: "رائع", "مطعم ممتاز", "سيء جدا" get an empty topic field.
   `other` is only for a *specific* aspect missing from the list.
+- "مكان جميل", "مكان حلو", "مطعم جميل" and similar praise of the restaurant as a whole are generic
+  (no topic), even though they contain "مكان". Use `place` only when a specific physical attribute is
+  judged ("المكان ضيق", "جلسة حلوة", "ديكور جميل").
 - No topic for factual mentions without opinion ("له أكثر من فرع").
 - Time-related complaints are `speed`, not `service`.
 - The same topic can appear with both signs (1652: food praised overall, kebab seasoning criticized = `food+;food-`).

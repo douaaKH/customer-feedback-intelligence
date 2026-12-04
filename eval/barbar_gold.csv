@@ -147,7 +147,7 @@
 1543,dev,positive,,,
 1544,test,,,,
 1545,test,,,,
-1546,dev,positive,,,
+1546,dev,neutral,,,
 1547,test,,,,
 1548,dev,neutral,,,
 1549,dev,negative,,1,seems a bad word but unsure
@@ -187,7 +187,7 @@
 1583,dev,positive,food+,,
 1584,test,,,,
 1585,test,,,,
-1586,dev,positive,,1,unsure of meaning
+1586,dev,neutral,,1,unsure of meaning
 1587,test,,,,
 1588,test,,,,
 1589,dev,positive,food+;place-,,
@@ -205,7 +205,7 @@
 1601,test,,,,
 1602,test,,,,
 1603,test,,,,
-1604,dev,positive,speed+;food+;price+,,
+1604,dev,positive,speed+;cleanliness+;food+;price+,,
 1605,test,,,,
 1606,test,,,,
 1607,test,,,,
