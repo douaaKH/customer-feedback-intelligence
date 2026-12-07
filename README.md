@@ -5,6 +5,44 @@ extraction, semantic search, and question answering grounded in the original rev
 
 Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_BUSINESS`.
 
+## Status
+
+| Stage | Status |
+|---|---|
+| Data exploration | Done |
+| Gold labels (hand-labeled, blind) | Dev split done (102 reviews); test split pending |
+| LLM sentiment and topic extraction | Iterating on prompts (v2) |
+| Embeddings and semantic search | Not started |
+| Question answering with cited reviews | Not started |
+
+Full reasoning, results, and error analysis for every iteration: [docs/experiments.md](docs/experiments.md).
+
+## Approach
+
+- **Gold labels instead of star ratings.** Ratings often contradict the text ("جيد" (good) appears
+  with every rating from 1 to 5), so reviews were labeled by hand following written
+  [guidelines](eval/labeling_guidelines.md), blind to ratings, with a fixed dev / test split.
+- **Aspect-level extraction.** For each review, the LLM returns an overall sentiment plus the
+  topics judged (food, price, service, speed, place, cleanliness, variety, other), each with a sign
+  and a verbatim evidence quote that is checked against the review text.
+- **Provider-agnostic, reproducible LLM calls.** One thin client over any OpenAI-compatible API
+  (Gemini, Groq, OpenRouter, Ollama); every response is cached so experiments re-score for free.
+- **Evaluation-driven prompt iteration.** Each prompt version is scored against the gold labels,
+  errors are analyzed, and changes target specific error patterns. Prompt versions are never edited
+  after being scored.
+
+## Preliminary results (dev split, 102 reviews)
+
+| | Sentiment macro-F1 | Topic F1 |
+|---|---|---|
+| Star rating as a label | 0.48 | |
+| Always "positive" | 0.30 | |
+| LLM, prompt v1 | 0.89 | 0.90 |
+| LLM, prompt v2 | 0.87 | 0.92 |
+
+Preliminary: run-to-run variation and confidence intervals are not yet measured, and the test
+split has not been scored.
+
 ## Dataset
 
 [OCLAR - Opinion Corpus for Lebanese Arabic Reviews](https://archive.ics.uci.edu/dataset/499/opinion+corpus+for+lebanese+arabic+reviews+oclar)
@@ -25,16 +63,29 @@ Requires [uv](https://docs.astral.sh/uv/).
 
 ```
 uv sync
-cp .env.example .env
+cp .env.example .env    # then set LLM_API_KEY (and optionally another provider/model)
 ```
+
+## Pipeline
+
+```
+uv run python -m cfi.data                              # filter the business into data/interim/
+uv run python -m cfi.labeling create                   # create the labeling sheet (eval/*_labeling.xlsx)
+uv run python -m cfi.labeling export                   # validate labels, write eval/*_gold.csv
+uv run python -m cfi.extract --prompt extract_v2       # run the LLM on the dev split
+uv run python -m cfi.evaluate --prompt extract_v2      # score against gold, save eval/results/
+```
+
+`extract` and `evaluate` take `--split dev|test`; `extract` takes `--limit N` for a smoke test.
 
 ## Layout
 
 ```
 data/raw/         original dataset, never modified (gitignored)
 data/interim/     cleaned / filtered data (gitignored)
-data/processed/   embeddings, indexes, cached LLM outputs (gitignored)
-eval/             versioned evaluation sets
+data/processed/   cached LLM responses, extraction outputs, error lists (gitignored)
+docs/             experiment log
+eval/             labeling guidelines, gold labels, results per experiment (versioned)
 prompts/          versioned prompt templates
 notebooks/        exploration
 src/cfi/          application code
