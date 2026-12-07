@@ -138,9 +138,41 @@ sentiment macro-F1 and 0.89 topic F1.
 - Topics clearly improved. The sentiment drop is 1-2 reviews, which may be within run-to-run noise:
   the model is not deterministic, and the same prompt run twice can flip borderline reviews.
 
+## 3. Evaluation upgrades: evidence levels and confidence intervals
+
+No new LLM calls: v1 and v2 were re-scored from their saved outputs.
+
+**Evidence check with three levels** (`src/cfi/evaluate.py`, `src/cfi/text.py`). Each quote is
+classified as `exact`, `normalized` (matches only after unifying Arabic spelling variants such as
+ة/ه, alef forms, ى/ی/ي, diacritics, tatweel) or `not_found`. Only `not_found` counts as invented.
+Normalization is applied to both strings at comparison time; stored text and model input are unchanged.
+Counts include quotes from aspects later dropped by schema validation.
+
+| | Exact | Spelling variant only | Not found |
+|---|---|---|---|
+| v1 | 102 | 0 | 0 |
+| v2 | 93 | 1 (1481: "وخدمه" for "وخدمة") | 0 |
+
+Neither prompt invented a single evidence quote.
+
+**95% bootstrap intervals.** The 102 dev reviews are resampled with replacement 1,000 times and the
+metric recomputed on each resample, estimating how much the score depends on which reviews happen to
+be in the dev set. The split itself does not change.
+
+| | Sentiment macro-F1 | Topic F1 (with sign) |
+|---|---|---|
+| v1 | 0.89 [0.77, 0.97] | 0.90 [0.84, 0.94] |
+| v2 | 0.87 [0.74, 0.96] | 0.92 [0.87, 0.96] |
+
+- The sentiment intervals are wide (about ±0.10) because only 7 dev reviews are negative and 10 neutral:
+  a few reviews move macro-F1 a lot. The 0.02 v1 → v2 drop is far inside both intervals, so **it is
+  not evidence that v2 is worse at sentiment**.
+- The topic intervals are narrower (more tags to average over) and v2's sits slightly higher, but they
+  still overlap: v2 is probably better at topics, not proven.
+- Reading the error patterns remains more informative than the scores at this sample size.
+
 ### Next
 
-1. Evaluation upgrades: evidence check with exact / normalized / not-found levels; bootstrap confidence intervals.
-2. Measure run-to-run variation (3 runs per prompt) to know which v1 → v2 differences are real.
-3. v3 with a few labeled examples (from other OCLAR businesses, so neither split is contaminated),
+1. Measure run-to-run variation (3 runs per prompt) to know which v1 → v2 differences are real.
+2. v3 with a few labeled examples (from other OCLAR businesses, so neither split is contaminated),
    targeting the judgment errors that rules did not fix: mixed-review verdicts and mild praise.

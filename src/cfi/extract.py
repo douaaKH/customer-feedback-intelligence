@@ -17,11 +17,11 @@ def load_prompt(name: str) -> str:
     return (config.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
 
 
-def parse_output(output: dict, review: str) -> dict:
+def parse_output(output: dict) -> dict:
     """Validate the model's JSON against the schema and convert aspects to gold-label tags.
 
     Invalid parts are dropped and recorded in `problems` rather than raising, because
-    schema violations are themselves something we measure.
+    schema violations are themselves something we measure. Evidence is checked at evaluation.
     """
     problems = [] if isinstance(output, dict) else ["output is not a JSON object"]
     output = output if isinstance(output, dict) else {}
@@ -30,24 +30,15 @@ def parse_output(output: dict, review: str) -> dict:
         problems.append(f"invalid sentiment {sentiment!r}")
         sentiment = ""
 
-    tags, unsupported = [], 0
+    tags = []
     for aspect in output.get("aspects") or []:
-        topic, polarity = aspect.get("topic"), aspect.get("sentiment")
+        topic, polarity = (aspect.get("topic"), aspect.get("sentiment")) if isinstance(aspect, dict) else (None, None)
         if topic not in TOPICS or polarity not in ASPECT_SENTIMENTS:
             problems.append(f"invalid aspect {aspect!r}")
             continue
         tags.append(f"{topic}{ASPECT_SENTIMENTS[polarity]}")
-        evidence = aspect.get("evidence") or ""
-        if not evidence or evidence not in review:
-            unsupported += 1
 
-    return {
-        "sentiment": sentiment,
-        "topics": ";".join(tags),
-        "n_aspects": len(tags),
-        "n_unsupported_evidence": unsupported,
-        "problems": "; ".join(problems),
-    }
+    return {"sentiment": sentiment, "topics": ";".join(tags), "problems": "; ".join(problems)}
 
 
 def extract(reviews: pd.DataFrame, prompt_name: str, llm: LLM) -> pd.DataFrame:
@@ -56,7 +47,7 @@ def extract(reviews: pd.DataFrame, prompt_name: str, llm: LLM) -> pd.DataFrame:
     for i, row in enumerate(reviews.itertuples(), 1):
         try:
             output = llm.complete_json(system, row.review)
-            parsed = parse_output(output, row.review)
+            parsed = parse_output(output)
         except RateLimitError:
             raise  # quota exhausted: stop; cached reviews are skipped when re-run
         except (json.JSONDecodeError, APIStatusError) as e:

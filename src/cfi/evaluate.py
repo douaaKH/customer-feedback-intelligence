@@ -1,6 +1,7 @@
 import argparse
 import json
 
+import numpy as np
 import pandas as pd
 from sklearn.metrics import accuracy_score, classification_report, f1_score
 
@@ -8,9 +9,11 @@ from cfi import config
 from cfi.data import load_business
 from cfi.extract import output_path
 from cfi.labeling import SENTIMENTS, TOPICS, gold_path
+from cfi.text import normalize
 
 RESULTS_DIR = config.EVAL_DIR / "results"
 MIN_TOPIC_SUPPORT = 5  # topics with fewer gold tags are too noisy to include in macro-F1
+N_BOOTSTRAP = 1000
 
 
 def rating_to_sentiment(rating: int) -> str:
@@ -39,11 +42,44 @@ def sentiment_scores(y_true: pd.Series, y_pred: pd.Series) -> dict:
     }
 
 
+def sentiment_macro_f1(df: pd.DataFrame) -> float:
+    return f1_score(df["sentiment_gold"], df["sentiment_pred"], labels=SENTIMENTS, average="macro", zero_division=0)
+
+
+def topic_f1(df: pd.DataFrame) -> float:
+    return set_prf(df["topics_gold"].map(tag_set).tolist(), df["topics_pred"].map(tag_set).tolist())["f1"]
+
+
+def bootstrap_ci(df: pd.DataFrame, metric, seed: int = 0) -> list[float]:
+    """95% interval of `metric` over the reviews resampled with replacement (no new predictions)."""
+    rng = np.random.default_rng(seed)
+    scores = [metric(df.iloc[rng.integers(0, len(df), len(df))]) for _ in range(N_BOOTSTRAP)]
+    return [float(np.percentile(scores, 2.5)), float(np.percentile(scores, 97.5))]
+
+
+def check_evidence(df: pd.DataFrame) -> list[dict]:
+    """Classify each evidence quote as `exact`, `normalized` (spelling variant only) or `not_found`."""
+    checks = []
+    for row in df.itertuples():
+        output = json.loads(row.raw) if row.raw else None
+        aspects = output.get("aspects") if isinstance(output, dict) else None
+        for aspect in aspects or []:
+            evidence = (aspect.get("evidence") or "") if isinstance(aspect, dict) else ""
+            if evidence and evidence in row.review:
+                level = "exact"
+            elif evidence and normalize(evidence) in normalize(row.review):
+                level = "normalized"
+            else:
+                level = "not_found"
+            checks.append({"review_id": row.review_id, "evidence": evidence, "level": level})
+    return checks
+
+
 def evaluate(df: pd.DataFrame) -> dict:
     """`df` has one row per labeled review with gold (`*_gold`) and predicted (`*_pred`) columns."""
     y_true = df["sentiment_gold"]
     sentiment = {
-        "llm": sentiment_scores(y_true, df["sentiment_pred"]),
+        "llm": {**sentiment_scores(y_true, df["sentiment_pred"]), "macro_f1_ci": bootstrap_ci(df, sentiment_macro_f1)},
         "baseline_rating": sentiment_scores(y_true, df["rating"].map(rating_to_sentiment)),
         "baseline_majority": sentiment_scores(y_true, pd.Series("positive", index=df.index)),
         "per_class": classification_report(
@@ -64,7 +100,7 @@ def evaluate(df: pd.DataFrame) -> dict:
     per_topic = {t: set_prf(only(t, topics_only(gold)), only(t, topics_only(pred))) for t in TOPICS}
     macro_topics = [t for t, m in per_topic.items() if m["support"] >= MIN_TOPIC_SUPPORT]
     topics = {
-        "with_polarity": set_prf(gold, pred),
+        "with_polarity": {**set_prf(gold, pred), "f1_ci": bootstrap_ci(df, topic_f1)},
         "topic_only": set_prf(topics_only(gold), topics_only(pred)),
         "macro_f1": sum(per_topic[t]["f1"] for t in macro_topics) / len(macro_topics) if macro_topics else None,
         "macro_f1_topics": macro_topics,
@@ -74,11 +110,11 @@ def evaluate(df: pd.DataFrame) -> dict:
         "no_topic_correctly_empty": sum(not p for p in no_topic) / len(no_topic) if no_topic else None,
     }
 
-    n_aspects = df["n_aspects"].sum()
+    evidence = check_evidence(df)
     output_format = {
         "reviews_with_problems": int((df["problems"] != "").sum()),
-        "unsupported_evidence": int(df["n_unsupported_evidence"].sum()),
-        "aspects": int(n_aspects),
+        "evidence": {level: sum(c["level"] == level for c in evidence) for level in ["exact", "normalized", "not_found"]},
+        "evidence_failures": [c for c in evidence if c["level"] != "exact"],
     }
     return {"n": len(df), "sentiment": sentiment, "topics": topics, "format": output_format}
 
@@ -87,9 +123,6 @@ def load_comparison(prompt: str, model: str, split: str) -> pd.DataFrame:
     gold = pd.read_csv(gold_path(), dtype=str, keep_default_na=False)
     gold = gold[(gold["split"] == split) & (gold["sentiment"] != "")].astype({"review_id": int})
     pred = pd.read_csv(output_path(prompt, model, split), keep_default_na=False)
-    pred[["n_aspects", "n_unsupported_evidence"]] = (
-        pred[["n_aspects", "n_unsupported_evidence"]].replace("", 0).astype(int)
-    )
     reviews = load_business()[["review_id", "review", "rating"]]
     return (
         gold.merge(pred, on="review_id", suffixes=("_gold", "_pred"))
@@ -102,6 +135,8 @@ def print_report(results: dict, df: pd.DataFrame) -> None:
     print(f"\n=== Overall sentiment (n={results['n']}) ===")
     for name in ["llm", "baseline_rating", "baseline_majority"]:
         print(f"{name:<18} accuracy {s[name]['accuracy']:.2f}   macro-F1 {s[name]['macro_f1']:.2f}")
+    low, high = s["llm"]["macro_f1_ci"]
+    print(f"LLM macro-F1 95% interval (bootstrap): [{low:.2f}, {high:.2f}]")
     print("\nPer class (LLM):")
     for label in SENTIMENTS:
         c = s["per_class"][label]
@@ -115,6 +150,8 @@ def print_report(results: dict, df: pd.DataFrame) -> None:
         m = t[name]
         print(f"{name:<14} precision {m['precision']:.2f}  recall {m['recall']:.2f}  F1 {m['f1']:.2f}  "
               f"(gold {m['support']}, predicted {m['predicted']})")
+    low, high = t["with_polarity"]["f1_ci"]
+    print(f"with_polarity F1 95% interval (bootstrap): [{low:.2f}, {high:.2f}]")
     if t["macro_f1"] is not None:
         print(f"macro-F1 (topic only) {t['macro_f1']:.2f} over {len(t['macro_f1_topics'])} topics "
               f"with >= {MIN_TOPIC_SUPPORT} gold tags: {', '.join(t['macro_f1_topics'])}")
@@ -129,7 +166,11 @@ def print_report(results: dict, df: pd.DataFrame) -> None:
 
     print("\n=== Output format ===")
     print(f"reviews with schema problems: {f['reviews_with_problems']}")
-    print(f"aspects with evidence not found in review: {f['unsupported_evidence']} / {f['aspects']}")
+    e = f["evidence"]
+    print(f"evidence quotes: {e['exact']} exact, {e['normalized']} spelling variant only, "
+          f"{e['not_found']} not found in review")
+    for c in f["evidence_failures"]:
+        print(f"  {c['review_id']} [{c['level']}] {c['evidence']!r}")
 
 
 def main() -> None:

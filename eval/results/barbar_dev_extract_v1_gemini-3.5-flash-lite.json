@@ -3,7 +3,11 @@
   "sentiment": {
     "llm": {
       "accuracy": 0.9509803921568627,
-      "macro_f1": 0.8939586983065243
+      "macro_f1": 0.8939586983065243,
+      "macro_f1_ci": [
+        0.7748831828824202,
+        0.9720752498530277
+      ]
     },
     "baseline_rating": {
       "accuracy": 0.7745098039215687,
@@ -53,7 +57,11 @@
       "recall": 0.9247311827956989,
       "f1": 0.8958333333333334,
       "support": 93,
-      "predicted": 99
+      "predicted": 99,
+      "f1_ci": [
+        0.8352880533656761,
+        0.9418890830220509
+      ]
     },
     "topic_only": {
       "precision": 0.8686868686868687,
@@ -135,7 +143,11 @@
   },
   "format": {
     "reviews_with_problems": 2,
-    "unsupported_evidence": 0,
-    "aspects": 100
+    "evidence": {
+      "exact": 102,
+      "normalized": 0,
+      "not_found": 0
+    },
+    "evidence_failures": []
   }
 }
