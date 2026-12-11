@@ -171,8 +171,71 @@ be in the dev set. The split itself does not change.
   still overlap: v2 is probably better at topics, not proven.
 - Reading the error patterns remains more informative than the scores at this sample size.
 
+## 4. Run-to-run variation (v2, 3 runs)
+
+The model is not deterministic (default temperature), so one run is one sample. Bootstrap intervals
+measure *sampling* noise (which reviews are in dev); this measures *model* noise: the same 102 reviews
+and the same prompt, sampled three times. `--run N` gives each repeat its own cache entry (the run
+number is in the cache key only, never sent to the API); run 1 is the original v2 run.
+`src/cfi/variation.py` scores each run and lists reviews that flip or are wrong in every run.
+
+| v2 | run 1 | run 2 | run 3 | mean | range |
+|---|---|---|---|---|---|
+| Sentiment macro-F1 | 0.870 | 0.902 | 0.905 | 0.892 | 0.034 |
+| Sentiment accuracy | 0.941 | 0.961 | 0.961 | 0.954 | 0.020 |
+| Topic F1 (with sign) | 0.924 | 0.941 | 0.935 | 0.933 | 0.017 |
+| Topic macro-F1 (6 topics) | 0.916 | 0.939 | 0.931 | 0.929 | 0.023 |
+| Exact topic match per review | 0.882 | 0.902 | 0.902 | 0.895 | 0.020 |
+
+- **The v1 → v2 sentiment drop was noise.** The run-to-run range (0.034) is larger than the 0.02 gap,
+  and the run reported in section 2 was v2's worst on every metric. v2's mean (0.89) equals v1's single
+  run. v1 was not re-run: v3 is compared against v2, so v1 stays a single-run historical baseline.
+- **The model is mostly stable**: all 3 runs agree on sentiment for 96% of reviews and on the topic set
+  for 95%. Sentiment: 95 always right, 3 always wrong, 4 flip. Topics: 89 always right, 8 always wrong,
+  5 flip.
+- **Flips are borderline reviews**: short or mixed reviews for sentiment (1422, 1463, 1524, 1596), and
+  one extra or missing tag in a single run for topics (1462 `place-`, 1485 `food+`, 1555 `variety+`,
+  1632 `place+`).
+
+### Revisiting "what v2 broke" (section 2)
+
+| Review | Section 2 said | With 3 runs |
+|---|---|---|
+| 1596 mixed, gold positive | over-corrected to negative | wrong in 1 / 3: borderline |
+| 1463 "ظريف" | mild praise read as neutral | wrong in 1 / 3: borderline |
+| 1459 "مقنع" | mild praise read as neutral | wrong in 3 / 3: real error |
+| 1509 mixed, gold positive (unsure) | over-corrected to negative | wrong in 3 / 3: real, but unsure gold |
+
+The mixed-review over-correction is weaker than one run suggested. Mild one-word praise is the firm
+pattern.
+
+### Stable errors (wrong in all 3 runs)
+
+| Pattern | Reviews |
+|---|---|
+| Mild or dialect praise read as neutral / no topic | 1459 "مقنع", 1524 "لقمة هنية" (neutral 2 / 3, never `food`) |
+| Bare "طيب" not tagged `food` | 1415 "طيب وممتاز" |
+| Topic boundaries | 1426 "مكان كتير حلو" → `place` (last such case), 1629 `variety` missed, 1533 `service` vs gold `other` |
+| Mixed-review verdict (unsure gold) | 1509, 1412 |
+| Typos only a reader of intent recovers (unsure or hard gold) | 1490 "الي" = غالي, 1631 "امل" = أكل |
+
+Of these 10, three have unsure gold labels and two depend on typos, leaving about 5 that prompting can
+realistically fix. With ±1 review moving sentiment macro-F1 by ~0.03, v3 should be judged by **which
+stable errors become right in all runs**, not by the headline score.
+
+### Decisions
+
+- **Every prompt is scored from 3 runs** (mean and range), never from one. 306 calls per prompt fits the
+  ~500/day quota.
+- Guidelines: "طيب" (tasty) counts as `food+` even alone or describing the restaurant ("مطعم طيب"). Dev gold already followed this (1415, 1441,
+  1470), so no relabeling. v1 and v2 stay frozen; v3 must include the rule.
+- Workflow per prompt: `extract --run 1..3`, `evaluate` on run 1 (full report and error file),
+  `variation --runs 3`.
+
 ### Next
 
-1. Measure run-to-run variation (3 runs per prompt) to know which v1 → v2 differences are real.
-2. v3 with a few labeled examples (from other OCLAR businesses, so neither split is contaminated),
-   targeting the judgment errors that rules did not fix: mixed-review verdicts and mild praise.
+1. v3 with a few labeled examples from **other OCLAR businesses** (neither split contaminated), targeting
+   the stable errors: mild or dialect praise, bare "طيب", "nice place + specific aspect", variety, one
+   mixed-review verdict.
+2. A `variation` comparison between two prompts: reviews right in all runs under one prompt and wrong in
+   all runs under the other.

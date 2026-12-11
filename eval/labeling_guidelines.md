@@ -47,6 +47,8 @@ Rules:
 - "مكان جميل", "مكان حلو", "مطعم جميل" and similar praise of the restaurant as a whole are generic
   (no topic), even though they contain "مكان". Use `place` only when a specific physical attribute is
   judged ("المكان ضيق", "جلسة حلوة", "ديكور جميل").
+- "طيب" means tasty: it is `food+` even when it stands alone or describes the restaurant ("طيب",
+  "طيب وممتاز", "مطعم طيب"), unlike generic praise such as "رائع", "ممتاز" or "مطعم ممتاز".
 - No topic for factual mentions without opinion ("له أكثر من فرع").
 - Time-related complaints are `speed`, not `service`.
 - The same topic can appear with both signs (1652: food praised overall, kebab seasoning criticized = `food+;food-`).

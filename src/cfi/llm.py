@@ -26,7 +26,12 @@ class LLM:
         self._last_call = 0.0
         self._cache = self._load_cache()
 
-    def complete_json(self, system: str, user: str) -> dict:
+    def complete_json(self, system: str, user: str, run: int = 1) -> dict:
+        """`run` > 1 gives the same request a separate cache entry, to sample it again (run-to-run noise).
+
+        The run number is part of the cache key only; it is never sent to the API. Run 1 keeps
+        the original key, so earlier results count as run 1.
+        """
         request = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -35,7 +40,8 @@ class LLM:
         if config.LLM_REASONING_EFFORT:
             request["reasoning_effort"] = config.LLM_REASONING_EFFORT
 
-        key = hashlib.sha256(json.dumps(request, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        keyed = request if run == 1 else {**request, "run": run}
+        key = hashlib.sha256(json.dumps(keyed, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         if key not in self._cache:
             self._throttle()
             response = self.client.chat.completions.create(**request)

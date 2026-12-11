@@ -7,7 +7,7 @@ from sklearn.metrics import accuracy_score, classification_report, f1_score
 
 from cfi import config
 from cfi.data import load_business
-from cfi.extract import output_path
+from cfi.extract import output_path, run_name
 from cfi.labeling import SENTIMENTS, TOPICS, gold_path
 from cfi.text import normalize
 
@@ -119,10 +119,10 @@ def evaluate(df: pd.DataFrame) -> dict:
     return {"n": len(df), "sentiment": sentiment, "topics": topics, "format": output_format}
 
 
-def load_comparison(prompt: str, model: str, split: str) -> pd.DataFrame:
+def load_comparison(prompt: str, model: str, split: str, run: int = 1) -> pd.DataFrame:
     gold = pd.read_csv(gold_path(), dtype=str, keep_default_na=False)
     gold = gold[(gold["split"] == split) & (gold["sentiment"] != "")].astype({"review_id": int})
-    pred = pd.read_csv(output_path(prompt, model, split), keep_default_na=False)
+    pred = pd.read_csv(output_path(prompt, model, split, run), keep_default_na=False)
     reviews = load_business()[["review_id", "review", "rating"]]
     return (
         gold.merge(pred, on="review_id", suffixes=("_gold", "_pred"))
@@ -178,13 +178,14 @@ def main() -> None:
     parser.add_argument("--prompt", default="extract_v1")
     parser.add_argument("--model", default=config.LLM_MODEL)
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
+    parser.add_argument("--run", type=int, default=1)
     args = parser.parse_args()
 
-    df = load_comparison(args.prompt, args.model, args.split)
+    df = load_comparison(args.prompt, args.model, args.split, args.run)
     results = evaluate(df)
     print_report(results, df)
 
-    run = f"{config.BUSINESS.lower()}_{args.split}_{args.prompt}_{args.model.replace('/', '_').replace(':', '_')}"
+    run = run_name(args.prompt, args.model, args.split, args.run)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     (RESULTS_DIR / f"{run}.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
 

@@ -19,14 +19,14 @@ without a clear need.
 - Dev gold labels: done (102). Test labels: **not labeled yet** (154).
 - Extraction prompts: `extract_v1` (baseline), `extract_v2` (current).
 - Model: `gemini-3.5-flash-lite` via OpenAI-compatible client (`src/cfi/llm.py`).
-- Dev scores (preliminary; run-to-run noise not measured): see README / `docs/experiments.md`.
+- Run-to-run variation measured for v2 (3 runs): sentiment macro-F1 0.87-0.91, topic F1 0.92-0.94.
+  v1 vs v2 sentiment is within noise. Every prompt is now scored from 3 runs. See `docs/experiments.md` §4.
+- Guidelines: bare "طيب" = `food+` (added after v2; v3 must include it).
 - Not started: embeddings, RAG / QA, UI, other models, few-shot prompting.
 
 ## Next steps (agreed order)
 
-1. **Run-to-run variation** on the same prompt (start with v2, 3 runs). Needs a cache-friendly
-   `--run N` (or equivalent) so re-runs are not served from the same cache key. Measure metric
-   spread and which reviews flip.
+1. ~~Run-to-run variation~~ done (v2, `--run N`, `cfi.variation`).
 2. **Few-shot v3**: examples from **other OCLAR businesses** (not Barbar), labeled under the same
    guidelines. Target mixed-review verdicts and mild one-word praise.
 3. Optionally compare **one other model** on the same prompt / gold set.
@@ -65,8 +65,9 @@ Do not score the test split until frozen. Do not put test reviews into prompts a
 uv sync
 uv run python -m cfi.data
 uv run python -m cfi.labeling create|export
-uv run python -m cfi.extract --prompt extract_v2 [--limit N] [--split dev|test]
-uv run python -m cfi.evaluate --prompt extract_v2 [--split dev|test]
+uv run python -m cfi.extract --prompt extract_v2 [--limit N] [--split dev|test] [--run N]
+uv run python -m cfi.evaluate --prompt extract_v2 [--split dev|test] [--run N]
+uv run python -m cfi.variation --prompt extract_v2 --runs 3
 ```
 
 ## Key files
@@ -81,5 +82,6 @@ uv run python -m cfi.evaluate --prompt extract_v2 [--split dev|test]
 | `src/cfi/llm.py` | Cached OpenAI-compatible client |
 | `src/cfi/extract.py` | Batch extraction |
 | `src/cfi/evaluate.py` | Scoring, evidence levels, bootstrap CIs |
+| `src/cfi/variation.py` | Run-to-run spread, flipping and always-wrong reviews |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |
 | `src/cfi/config.py` | Paths and env settings |

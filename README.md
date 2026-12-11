@@ -38,11 +38,13 @@ Full reasoning, results, and error analysis for every iteration: [docs/experimen
 | Star rating as a label | 0.48 | |
 | Always "positive" | 0.30 | |
 | LLM, prompt v1 | 0.89 [0.77, 0.97] | 0.90 [0.84, 0.94] |
-| LLM, prompt v2 | 0.87 [0.74, 0.96] | 0.92 [0.87, 0.96] |
+| LLM, prompt v2 (run 1) | 0.87 [0.74, 0.96] | 0.92 [0.87, 0.96] |
+| LLM, prompt v2 (mean of 3 runs, range) | 0.89 (0.87-0.91) | 0.93 (0.92-0.94) |
 
-Brackets: 95% bootstrap intervals. No evidence quote was invented in either version (one quote
-differed only by an Arabic spelling variant). Preliminary: run-to-run variation is not yet measured,
-and the test split has not been scored.
+Brackets: 95% bootstrap intervals (which reviews are sampled). The last row shows model noise: the
+same prompt run 3 times varies by 0.03 in sentiment macro-F1, more than the v1 → v2 gap, so the two
+prompts are indistinguishable on sentiment. No evidence quote was invented in either version (one
+quote differed only by an Arabic spelling variant). The test split has not been scored.
 
 ## Dataset
 

@@ -41,12 +41,12 @@ def parse_output(output: dict) -> dict:
     return {"sentiment": sentiment, "topics": ";".join(tags), "problems": "; ".join(problems)}
 
 
-def extract(reviews: pd.DataFrame, prompt_name: str, llm: LLM) -> pd.DataFrame:
+def extract(reviews: pd.DataFrame, prompt_name: str, llm: LLM, run: int = 1) -> pd.DataFrame:
     system = load_prompt(prompt_name)
     rows = []
     for i, row in enumerate(reviews.itertuples(), 1):
         try:
-            output = llm.complete_json(system, row.review)
+            output = llm.complete_json(system, row.review, run=run)
             parsed = parse_output(output)
         except RateLimitError:
             raise  # quota exhausted: stop; cached reviews are skipped when re-run
@@ -57,9 +57,15 @@ def extract(reviews: pd.DataFrame, prompt_name: str, llm: LLM) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def output_path(prompt_name: str, model: str, split: str) -> Path:
+def run_name(prompt_name: str, model: str, split: str, run: int = 1) -> str:
+    """Identifies one extraction run; run 1 has no suffix so pre-existing outputs keep their names."""
     model_slug = model.replace("/", "_").replace(":", "_")
-    return config.PROCESSED_DIR / f"{config.BUSINESS.lower()}_{split}_{prompt_name}_{model_slug}.csv"
+    suffix = "" if run == 1 else f"_run{run}"
+    return f"{config.BUSINESS.lower()}_{split}_{prompt_name}_{model_slug}{suffix}"
+
+
+def output_path(prompt_name: str, model: str, split: str, run: int = 1) -> Path:
+    return config.PROCESSED_DIR / f"{run_name(prompt_name, model, split, run)}.csv"
 
 
 def main() -> None:
@@ -67,6 +73,7 @@ def main() -> None:
     parser.add_argument("--prompt", default="extract_v1")
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--limit", type=int, help="only the first N reviews (smoke test)")
+    parser.add_argument("--run", type=int, default=1, help="repeat number: N > 1 re-samples instead of reading run 1's cache")
     args = parser.parse_args()
 
     split = pd.read_csv(gold_path())[["review_id", "split"]]
@@ -74,8 +81,8 @@ def main() -> None:
     reviews = reviews[reviews["split"] == args.split].head(args.limit)
 
     llm = LLM()
-    results = extract(reviews, args.prompt, llm)
-    path = output_path(args.prompt, llm.model, args.split)
+    results = extract(reviews, args.prompt, llm, run=args.run)
+    path = output_path(args.prompt, llm.model, args.split, args.run)
     results.to_csv(path, index=False, encoding="utf-8-sig")
     print(f"Wrote {path}")
 
