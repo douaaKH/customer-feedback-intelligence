@@ -7,7 +7,7 @@ from sklearn.metrics import accuracy_score, classification_report, f1_score
 
 from cfi import config
 from cfi.data import load_business
-from cfi.extract import output_path, run_name
+from cfi.extract import output_path, run_name, unwrap
 from cfi.labeling import SENTIMENTS, TOPICS, gold_path
 from cfi.text import normalize
 
@@ -61,7 +61,7 @@ def check_evidence(df: pd.DataFrame) -> list[dict]:
     """Classify each evidence quote as `exact`, `normalized` (spelling variant only) or `not_found`."""
     checks = []
     for row in df.itertuples():
-        output = json.loads(row.raw) if row.raw else None
+        output = unwrap(json.loads(row.raw))[0] if row.raw else None
         aspects = output.get("aspects") if isinstance(output, dict) else None
         for aspect in aspects or []:
             evidence = (aspect.get("evidence") or "") if isinstance(aspect, dict) else ""

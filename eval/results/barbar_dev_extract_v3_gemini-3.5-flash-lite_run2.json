@@ -1,0 +1,153 @@
+{
+  "n": 102,
+  "sentiment": {
+    "llm": {
+      "accuracy": 0.9313725490196079,
+      "macro_f1": 0.872249322493225,
+      "macro_f1_ci": [
+        0.7561100324961446,
+        0.9590924706528241
+      ]
+    },
+    "baseline_rating": {
+      "accuracy": 0.7745098039215687,
+      "macro_f1": 0.48279481562614096
+    },
+    "baseline_majority": {
+      "accuracy": 0.8333333333333334,
+      "macro_f1": 0.30303030303030304
+    },
+    "per_class": {
+      "positive": {
+        "precision": 1.0,
+        "recall": 0.9294117647058824,
+        "f1-score": 0.9634146341463414,
+        "support": 85.0
+      },
+      "negative": {
+        "precision": 0.875,
+        "recall": 1.0,
+        "f1-score": 0.9333333333333333,
+        "support": 7.0
+      },
+      "neutral": {
+        "precision": 0.6,
+        "recall": 0.9,
+        "f1-score": 0.72,
+        "support": 10.0
+      },
+      "accuracy": 0.9313725490196079,
+      "macro avg": {
+        "precision": 0.8250000000000001,
+        "recall": 0.9431372549019609,
+        "f1-score": 0.872249322493225,
+        "support": 102.0
+      },
+      "weighted avg": {
+        "precision": 0.9522058823529411,
+        "recall": 0.9313725490196079,
+        "f1-score": 0.9374860513311015,
+        "support": 102.0
+      }
+    }
+  },
+  "topics": {
+    "with_polarity": {
+      "precision": 0.9777777777777777,
+      "recall": 0.946236559139785,
+      "f1": 0.9617486338797814,
+      "support": 93,
+      "predicted": 90,
+      "f1_ci": [
+        0.9264569716775599,
+        0.99
+      ]
+    },
+    "topic_only": {
+      "precision": 0.9777777777777777,
+      "recall": 0.946236559139785,
+      "f1": 0.9617486338797814,
+      "support": 93,
+      "predicted": 90
+    },
+    "macro_f1": 0.9846895720313441,
+    "macro_f1_topics": [
+      "food",
+      "price",
+      "service",
+      "place",
+      "cleanliness",
+      "variety"
+    ],
+    "per_topic": {
+      "food": {
+        "precision": 0.9487179487179487,
+        "recall": 0.925,
+        "f1": 0.9367088607594937,
+        "support": 40,
+        "predicted": 39
+      },
+      "price": {
+        "precision": 1.0,
+        "recall": 0.9444444444444444,
+        "f1": 0.9714285714285714,
+        "support": 18,
+        "predicted": 17
+      },
+      "service": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 6,
+        "predicted": 6
+      },
+      "speed": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 4,
+        "predicted": 4
+      },
+      "place": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9,
+        "predicted": 9
+      },
+      "cleanliness": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 8,
+        "predicted": 8
+      },
+      "variety": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 7,
+        "predicted": 7
+      },
+      "other": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "predicted": 0
+      }
+    },
+    "exact_match": 0.9411764705882353,
+    "no_topic_reviews": 43,
+    "no_topic_correctly_empty": 0.9767441860465116
+  },
+  "format": {
+    "reviews_with_problems": 1,
+    "evidence": {
+      "exact": 91,
+      "normalized": 0,
+      "not_found": 0
+    },
+    "evidence_failures": []
+  }
+}

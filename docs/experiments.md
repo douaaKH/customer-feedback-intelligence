@@ -119,7 +119,7 @@ sentiment macro-F1 and 0.89 topic F1.
 - Mixed reviews 1452 and 1462 now get the correct verdict.
 - "Nice place" over-tagging is gone except for 1426.
 - Variety is now found in 1597 and 1620 (still missed in 1629).
-- Over-tagging from generic praise (1473 "رائع بس اسعاره غالیه", 1478 "ما عاد بربر متل قبل") is gone.
+- Over-tagging from generic praise (1473 "رائع بس اسعاره غالیه" and 1478 "ما عاد بربر متل قبل") is gone.
 
 ### What the changes broke
 
@@ -213,11 +213,11 @@ pattern.
 
 | Pattern | Reviews |
 |---|---|
-| Mild or dialect praise read as neutral / no topic | 1459 "مقنع", 1524 "لقمة هنية" (neutral 2 / 3, never `food`) |
+| Mild or dialect praise read as neutral / no topic | 1459 "مقنع"<br>1524 "لقمة هنية" (neutral in 2 / 3 runs, never `food`) |
 | Bare "طيب" not tagged `food` | 1415 "طيب وممتاز" |
 | Topic boundaries | 1426 "مكان كتير حلو" → `place` (last such case), 1629 `variety` missed, 1533 `service` vs gold `other` |
 | Mixed-review verdict (unsure gold) | 1509, 1412 |
-| Typos only a reader of intent recovers (unsure or hard gold) | 1490 "الي" = غالي, 1631 "امل" = أكل |
+| Typos only a reader of intent recovers (unsure or hard gold) | 1490 "الي" (typo for غالي)<br>1631 "امل" (typo for أكل) |
 
 Of these 10, three have unsure gold labels and two depend on typos, leaving about 5 that prompting can
 realistically fix. With ±1 review moving sentiment macro-F1 by ~0.03, v3 should be judged by **which
@@ -227,15 +227,112 @@ stable errors become right in all runs**, not by the headline score.
 
 - **Every prompt is scored from 3 runs** (mean and range), never from one. 306 calls per prompt fits the
   ~500/day quota.
-- Guidelines: "طيب" (tasty) counts as `food+` even alone or describing the restaurant ("مطعم طيب"). Dev gold already followed this (1415, 1441,
-  1470), so no relabeling. v1 and v2 stay frozen; v3 must include the rule.
+- Guidelines: "طيب" (tasty) counts as `food+` even alone or describing the restaurant ("مطعم طيب").
+  Dev gold already followed this (1415, 1441, 1470), so no relabeling. v1 and v2 stay frozen; v3 must
+  include the rule.
+- Guidelines: an aspect judged as only average ("الاكل عادي" or "مش واو") gets no topic. Exception:
+  acceptable prices are `price+`. This makes an existing labeling practice explicit (1485 has no `food`,
+  1452 has `price+`), so no relabeling.
 - Workflow per prompt: `extract --run 1..3`, `evaluate` on run 1 (full report and error file),
   `variation --runs 3`.
 
 ### Next
 
 1. v3 with a few labeled examples from **other OCLAR businesses** (neither split contaminated), targeting
-   the stable errors: mild or dialect praise, bare "طيب", "nice place + specific aspect", variety, one
-   mixed-review verdict.
+   the stable errors.
 2. A `variation` comparison between two prompts: reviews right in all runs under one prompt and wrong in
    all runs under the other.
+
+## 5. Prompt v3: few-shot examples
+
+### Choosing the examples
+
+Candidates came from `notebooks/02_fewshot_candidates.ipynb`: all OCLAR reviews except Barbar, minus any
+review whose normalized text equals a Barbar review, searched with one regex pattern per stable v2 error.
+Ratings were hidden. 8 were picked from 8 different restaurants and labeled blind under the guidelines
+([`eval/fewshot_examples.csv`](../eval/fewshot_examples.csv), labels by `review_id` only):
+
+| Pattern | review_id | Label |
+|---|---|---|
+| Mild praise | 1768 | positive |
+| Mild praise with "طيب" | 862 | positive, `food+` |
+| Bare "طيب" | 2463 | positive, `food+` |
+| Genuinely average (contrast) | 3407 | neutral |
+| "Nice place" plus a specific aspect | 3433 | positive, `service+` |
+| Variety | 2202 | positive, `variety+;price+` |
+| Mixed, positive verdict | 3710 | positive, `food+;price-` |
+| Mixed, negative verdict (contrast) | 3152 | negative, `price-` |
+
+Labeling 3152 surfaced an unwritten rule: "مش واو الاكل" (the food is not wow) is an average opinion and
+gets no topic. It was added to the guidelines (section 4 decisions).
+
+[`prompts/extract_v3.md`](../prompts/extract_v3.md) = v2 + the "طيب" rule + the average-aspect rule +
+the 8 examples (review text, then the exact expected JSON). Each example was checked in code: the text
+matches the raw data, the JSON parses to the labeled tags, and every evidence quote is an exact substring.
+
+### Format fix: object wrapped in a list
+
+3 of 306 v3 outputs were `[{...}]` instead of `{...}` (1485 and 1624 in run 1, 1476 in run 2), probably
+because the prompt now shows several JSON objects in a row. v1 and v2 never did this. `parse_output` now
+accepts a one-element list, scores its content and still records "output wrapped in a list" as a format
+problem. v3 was re-parsed from the cache (no new calls) and re-scored.
+
+### Results (3 runs each, after the format fix)
+
+| | v2 | v3 | Δ | |
+|---|---|---|---|---|
+| Sentiment macro-F1 | 0.892 (0.870-0.905) | 0.883 (0.872-0.905) | −0.009 | within noise |
+| Sentiment accuracy | 0.954 | 0.941 | −0.013 | within noise |
+| Topic F1 (with sign) | 0.933 (0.924-0.941) | 0.953 (0.946-0.962) | +0.020 | beyond noise |
+| Topic macro-F1 (6 topics) | 0.929 | 0.969 | +0.040 | beyond noise |
+| Exact topic match per review | 0.895 | 0.925 | +0.029 | within noise |
+
+"Beyond noise" means the difference is larger than the bigger of the two run-to-run ranges: a heuristic
+for 3 runs, not a statistical test. Evidence: 0 invented quotes in all 3 runs (one spelling variant,
+1481 again).
+
+### Review by review (`cfi.variation --compare extract_v2`)
+
+**Topics: a real improvement.** 2 fixed (wrong in all v2 runs, right in all v3 runs): 1415 "طيب وممتاز"
+gets `food+`, and 1426 "مكان كتير حلو واسعاره مناسبه" loses the spurious `place`. 4 better (1485 no longer
+gets `food+` for an average opinion; 1509 now `cleanliness+` in all runs; 1555; 1632). Nothing broken; the
+2 "worse" are a single wrong run each (1500, 1518).
+
+**Sentiment: unchanged overall, but the errors moved.**
+
+- Better, now right in all 3 runs: 1463 "ظريف" and 1524 "لقمة هنية" (mild praise), 1422 and 1596 (mixed).
+- Broken: 1462 "جيد ولاكن بطئ بسبب الزحمة", positive in all v2 runs, is `neutral` in all v3 runs. This
+  also violates "mixed reviews are never neutral"; 1509 drifted the same way (negative → neutral).
+- Worse: "جيد" alone (1437, 1487, 1593) is `neutral` in 2 of 3 runs. The guidelines list "جيد" as positive.
+
+Likely cause: the new neutral signals (the "متوسط" example, "عادي" and "مش واو" in the average rule) moved
+the positive / neutral boundary, so mild "جيد" now reads as average. v3 predicts `neutral` more often.
+
+Still wrong in all runs: 1459 "مقنع" (neutral), 1524 topics (`food` never tagged), 1629 (variety), 1533,
+the typos 1490 and 1631, and 1412.
+
+### Identical reviews share one sample
+
+1437, 1487 and 1593 are all exactly "جيد", so they send the same request and share **one cached response
+per run**: that is why they flip together. For scoring this is correct (they are three real reviews), but
+when reading flips it is one model decision counted three times, here 2 neutral samples out of 3, not 6
+out of 9.
+
+### Decisions
+
+- v3 is frozen. Its topic gains are real; its sentiment regression is a single, guideline-backed error.
+- **One final prompt, v4**, limited to two changes taken from the guidelines, not from new dev errors:
+  1. Plain approval words such as "جيد" are positive; `neutral` requires explicitly average wording
+     ("متوسط", "عادي", "وسط").
+  2. Return a single JSON object, never a list.
+
+  No new few-shot example: the closest candidate (3690 "جيد و لكن تتأخر الخدمة…") nearly duplicates dev
+  review 1462, which would tune the prompt to one dev review.
+- **Stopping rule, set before running v4:** if v4 keeps v3's topic gains and recovers "جيد" (1437, 1487,
+  1593) and 1462, freeze v4. Otherwise freeze v3 and record the "جيد" regression as a known limitation.
+  Either way, prompt iteration ends there and the test split is labeled next.
+
+### Next
+
+1. v4 (3 runs), compared against v3 with `cfi.variation --compare extract_v3`.
+2. Apply the stopping rule, freeze, label the test split blind, run it once.

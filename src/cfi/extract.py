@@ -17,13 +17,25 @@ def load_prompt(name: str) -> str:
     return (config.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
 
 
+def unwrap(output):
+    """Accept a JSON object wrapped in a one-element list (seen with few-shot prompts) and report it.
+
+    The content is usable, so it is scored, but the wrapping is still recorded as a format problem.
+    """
+    if isinstance(output, list) and len(output) == 1 and isinstance(output[0], dict):
+        return output[0], ["output wrapped in a list"]
+    return output, []
+
+
 def parse_output(output: dict) -> dict:
     """Validate the model's JSON against the schema and convert aspects to gold-label tags.
 
     Invalid parts are dropped and recorded in `problems` rather than raising, because
     schema violations are themselves something we measure. Evidence is checked at evaluation.
     """
-    problems = [] if isinstance(output, dict) else ["output is not a JSON object"]
+    output, problems = unwrap(output)
+    if not isinstance(output, dict):
+        problems.append("output is not a JSON object")
     output = output if isinstance(output, dict) else {}
     sentiment = output.get("sentiment")
     if sentiment not in SENTIMENTS:

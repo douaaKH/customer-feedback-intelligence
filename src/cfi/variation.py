@@ -3,6 +3,9 @@
 Bootstrap intervals (in `evaluate`) measure sampling noise: which reviews are in the dev set.
 This measures model noise: the same reviews, the same prompt, sampled again. A prompt-to-prompt
 difference smaller than the run-to-run spread, or driven by reviews that flip anyway, is not evidence.
+
+With `--compare BASELINE`, also compares two prompts review by review: a review counts as fixed only if
+it is wrong in every baseline run and right in every new run (and broken the other way round).
 """
 import argparse
 import json
@@ -31,26 +34,16 @@ def always_wrong(wide: pd.DataFrame, correct_runs_col: str) -> list[int]:
     return [int(i) for i in wide.loc[wide[correct_runs_col] == 0, "review_id"]]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Measure run-to-run variation of one prompt/model")
-    parser.add_argument("--prompt", default="extract_v2")
-    parser.add_argument("--model", default=config.LLM_MODEL)
-    parser.add_argument("--split", default="dev", choices=["dev", "test"])
-    parser.add_argument("--runs", type=int, default=3)
-    args = parser.parse_args()
-    runs = range(1, args.runs + 1)
-
-    frames = {r: load_comparison(args.prompt, args.model, args.split, r) for r in runs}
+def run_table(prompt: str, model: str, split: str, n_runs: int) -> tuple[pd.DataFrame, dict]:
+    """Per-review table (gold, each run's prediction, flips, correct-run counts) and per-metric summary."""
+    runs = range(1, n_runs + 1)
+    frames = {r: load_comparison(prompt, model, split, r) for r in runs}
     scores = {r: evaluate(df) for r, df in frames.items()}
 
-    print(f"=== {args.prompt} / {args.model} / {args.split}: {args.runs} runs ===")
-    print(f"{'metric':<20}" + "".join(f"run{r:<5}" for r in runs) + "  mean   range")
     summary = {}
     for name, get in METRICS.items():
         values = [get(scores[r]) for r in runs]
         summary[name] = {"runs": values, "mean": sum(values) / len(values), "range": max(values) - min(values)}
-        print(f"{name:<20}" + "".join(f"{v:<8.3f}" for v in values)
-              + f"  {summary[name]['mean']:.3f}  {summary[name]['range']:.3f}")
 
     # One row per review: gold, then each run's prediction.
     first = frames[1]
@@ -67,6 +60,71 @@ def main() -> None:
     # How many runs got the review right: 0 = consistently wrong, all = consistently right.
     wide["sentiment_correct_runs"] = (wide[s_cols].values == wide[["sentiment_gold"]].values).sum(axis=1)
     wide["topics_correct_runs"] = (wide[t_cols].values == wide[["topics_gold"]].values).sum(axis=1)
+    return wide, summary
+
+
+def compare(new: pd.DataFrame, new_summary: dict, base: pd.DataFrame, base_summary: dict,
+            n_runs: int, new_name: str, base_name: str) -> tuple[dict, pd.DataFrame]:
+    """Review-by-review comparison of two prompts, each sampled `n_runs` times."""
+    print(f"\n=== {new_name} vs {base_name} ({n_runs} runs each) ===")
+    print(f"{'metric':<20}{base_name:<16}{new_name:<16}delta   (mean ±half range; |delta| <= larger range = noise)")
+    metrics = {}
+    for name in METRICS:
+        b, n = base_summary[name], new_summary[name]
+        delta = n["mean"] - b["mean"]
+        noise = max(b["range"], n["range"])
+        metrics[name] = {"base_mean": b["mean"], "new_mean": n["mean"], "delta": delta,
+                         "max_range": noise, "beyond_noise": abs(delta) > noise}
+        print(f"{name:<20}{b['mean']:.3f} ±{b['range'] / 2:.3f}    {n['mean']:.3f} ±{n['range'] / 2:.3f}    "
+              f"{delta:+.3f}  {'beyond noise' if abs(delta) > noise else 'within noise'}")
+
+    both = base.merge(new, on=["review_id", "review", "sentiment_gold", "topics_gold", "unsure"],
+                      suffixes=("_base", "_new"))
+    result = {"metrics": metrics}
+    changed = []
+    for task, label in [("sentiment", "sentiment_correct_runs"), ("topics", "topics_correct_runs")]:
+        b, n = both[f"{label}_base"], both[f"{label}_new"]
+        groups = {
+            "fixed": (b == 0) & (n == n_runs),       # always wrong -> always right
+            "broken": (b == n_runs) & (n == 0),      # always right -> always wrong
+            "better": (n > b) & ~((b == 0) & (n == n_runs)),
+            "worse": (n < b) & ~((b == n_runs) & (n == 0)),
+        }
+        result[task] = {k: [int(i) for i in both.loc[m, "review_id"]] for k, m in groups.items()}
+        print(f"\n{task}: " + ", ".join(f"{len(v)} {k}" for k, v in result[task].items())
+              + f"  (out of {len(both)})")
+        cols = [c for c in base.columns if c.startswith(f"{task}_run")]
+        for k, m in groups.items():
+            for row in both[m].itertuples():
+                b_pred = " / ".join(getattr(row, f"{c}_base") or "-" for c in cols)
+                n_pred = " / ".join(getattr(row, f"{c}_new") or "-" for c in cols)
+                gold = getattr(row, f"{task}_gold") or "-"
+                print(f"  {k:<7}{row.review_id}  gold {gold}  {base_name}: {b_pred}  {new_name}: {n_pred}  "
+                      f"{row.review[:50]!r}")
+                changed.append({"task": task, "change": k, "review_id": row.review_id, "review": row.review,
+                                "gold": gold, "base_runs": b_pred, "new_runs": n_pred, "unsure": row.unsure})
+    return result, pd.DataFrame(changed)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Measure run-to-run variation of one prompt/model")
+    parser.add_argument("--prompt", default="extract_v2")
+    parser.add_argument("--model", default=config.LLM_MODEL)
+    parser.add_argument("--split", default="dev", choices=["dev", "test"])
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--compare", metavar="BASELINE_PROMPT",
+                        help="also compare review by review against this prompt (same model, split and runs)")
+    args = parser.parse_args()
+    runs = range(1, args.runs + 1)
+    s_cols = [f"sentiment_run{r}" for r in runs]
+    t_cols = [f"topics_run{r}" for r in runs]
+
+    wide, summary = run_table(args.prompt, args.model, args.split, args.runs)
+
+    print(f"=== {args.prompt} / {args.model} / {args.split}: {args.runs} runs ===")
+    print(f"{'metric':<20}" + "".join(f"run{r:<5}" for r in runs) + "  mean   range")
+    for name, m in summary.items():
+        print(f"{name:<20}" + "".join(f"{v:<8.3f}" for v in m["runs"]) + f"  {m['mean']:.3f}  {m['range']:.3f}")
 
     n = len(wide)
     agreement = {
@@ -113,6 +171,17 @@ def main() -> None:
     out = RESULTS_DIR / f"{base}_variation.json"
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(f"\nSaved {out}\nSaved {len(flips)} flipping reviews (with text) to {flips_path}")
+
+    if args.compare:
+        base_wide, base_summary = run_table(args.compare, args.model, args.split, args.runs)
+        result, changed = compare(wide, summary, base_wide, base_summary, args.runs, args.prompt, args.compare)
+        result = {"new": args.prompt, "baseline": args.compare, "runs": args.runs, "n": n, **result}
+        name = f"{base}_vs_{args.compare}"
+        out = RESULTS_DIR / f"{name}.json"
+        out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        changed_path = config.PROCESSED_DIR / f"{name}_changes.csv"
+        changed.to_csv(changed_path, index=False, encoding="utf-8-sig")
+        print(f"\nSaved {out}\nSaved {len(changed)} changed reviews (with text) to {changed_path}")
 
 
 if __name__ == "__main__":

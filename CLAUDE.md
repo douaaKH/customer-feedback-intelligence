@@ -17,20 +17,29 @@ without a clear need.
 
 - Scope: **Barbar only** (256 reviews). Expand later via `CFI_BUSINESS`.
 - Dev gold labels: done (102). Test labels: **not labeled yet** (154).
-- Extraction prompts: `extract_v1` (baseline), `extract_v2` (current).
+- Extraction prompts: `extract_v1` (baseline, 1 run), `extract_v2` and `extract_v3` (scored, 3 runs each).
+  `extract_v4` next: the **last** prompt iteration (see stopping rule in `docs/experiments.md` §5).
 - Model: `gemini-3.5-flash-lite` via OpenAI-compatible client (`src/cfi/llm.py`).
 - Run-to-run variation measured for v2 (3 runs): sentiment macro-F1 0.87-0.91, topic F1 0.92-0.94.
   v1 vs v2 sentiment is within noise. Every prompt is now scored from 3 runs. See `docs/experiments.md` §4.
-- Guidelines: bare "طيب" = `food+` (added after v2; v3 must include it).
-- Not started: embeddings, RAG / QA, UI, other models, few-shot prompting.
+- Guidelines added after v2: "طيب" = `food+` (even alone or for the restaurant); an aspect judged only
+  average gets no topic (acceptable prices are `price+`).
+- v3 = v2 + those two rules + 8 few-shot examples from other businesses (labels in
+  `eval/fewshot_examples.csv`). vs v2: topic F1 0.93 → 0.95 and macro-F1 0.93 → 0.97 (beyond noise);
+  sentiment unchanged overall, but "جيد" now often read as `neutral` (and 1462 always). See §5.
+- `parse_output` accepts an object wrapped in a one-element list (seen in v3), recorded as a format problem.
+- Not started: embeddings, RAG / QA, UI, other models.
 
 ## Next steps (agreed order)
 
 1. ~~Run-to-run variation~~ done (v2, `--run N`, `cfi.variation`).
-2. **Few-shot v3**: examples from **other OCLAR businesses** (not Barbar), labeled under the same
-   guidelines. Target mixed-review verdicts and mild one-word praise.
-3. Optionally compare **one other model** on the same prompt / gold set.
-4. Freeze prompt + model; user labels the **test** split blind; one final test run; then move on
+2. ~~Few-shot v3~~ done.
+3. **v4 (final prompt)**: v3 + "جيد and similar approval words are positive; neutral needs explicitly
+   average wording" + "return a single object, never a list". 3 runs, `--compare extract_v3`, then apply
+   the pre-set stopping rule (§5): freeze v4 if it keeps topic gains and recovers 1437/1487/1593/1462,
+   else freeze v3.
+4. Optionally compare **one other model** on the same prompt / gold set.
+5. Freeze prompt + model; user labels the **test** split blind; one final test run; then move on
    to question answering (full-context baseline first; RAG as a comparison later).
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
@@ -56,6 +65,9 @@ Do not score the test split until frozen. Do not put test reviews into prompts a
   evaluated, before large implementation.
 - Prefer small modules under `src/cfi/`; notebooks are for exploration only.
 - After each experiment: update `docs/experiments.md` and the README status / results if needed.
+- **Arabic in Markdown:** never separate two Arabic snippets with only digits or punctuation
+  (`1459 "…", 1524 "…"` or `"…" = …`): bidi rendering on GitHub swaps them. Put an English word between
+  them (`and`, `(typo for …)`) or, in tables, one review per line with `<br>`.
 - Prefer error-pattern analysis over chasing small score deltas on n=102 (sentiment intervals are
   ~±0.10). Topic per-topic and macro-F1 (topics with ≥5 gold tags) matter more than accuracy alone.
 
@@ -67,7 +79,7 @@ uv run python -m cfi.data
 uv run python -m cfi.labeling create|export
 uv run python -m cfi.extract --prompt extract_v2 [--limit N] [--split dev|test] [--run N]
 uv run python -m cfi.evaluate --prompt extract_v2 [--split dev|test] [--run N]
-uv run python -m cfi.variation --prompt extract_v2 --runs 3
+uv run python -m cfi.variation --prompt extract_v2 --runs 3 [--compare extract_v1]
 ```
 
 ## Key files
@@ -82,6 +94,6 @@ uv run python -m cfi.variation --prompt extract_v2 --runs 3
 | `src/cfi/llm.py` | Cached OpenAI-compatible client |
 | `src/cfi/extract.py` | Batch extraction |
 | `src/cfi/evaluate.py` | Scoring, evidence levels, bootstrap CIs |
-| `src/cfi/variation.py` | Run-to-run spread, flipping and always-wrong reviews |
+| `src/cfi/variation.py` | Run-to-run spread, flipping and always-wrong reviews; `--compare` two prompts review by review |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |
 | `src/cfi/config.py` | Paths and env settings |

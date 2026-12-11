@@ -49,6 +49,9 @@ Rules:
   judged ("المكان ضيق", "جلسة حلوة", "ديكور جميل").
 - "طيب" means tasty: it is `food+` even when it stands alone or describes the restaurant ("طيب",
   "طيب وممتاز", "مطعم طيب"), unlike generic praise such as "رائع", "ممتاز" or "مطعم ممتاز".
+- An aspect judged as only average ("الاكل عادي", "مش واو") gets no topic, since topics are only `+` or `-`.
+  It can still make the overall sentiment neutral or negative. Exception: acceptable or reasonable
+  prices ("اسعار مقبولة", "اسعار معقولة") mean affordable and are `price+`.
 - No topic for factual mentions without opinion ("له أكثر من فرع").
 - Time-related complaints are `speed`, not `service`.
 - The same topic can appear with both signs (1652: food praised overall, kebab seasoning criticized = `food+;food-`).

@@ -1,0 +1,9 @@
+business,review_id,sentiment,topics,unsure,pattern,notes
+Al Dar Restaurant,1768,positive,,,mild_praise,
+Harkous Chicken,862,positive,food+,,mild_praise,
+Djaj W toum,2463,positive,food+,,tayyib,
+Abou Deeb Restaurant,3407,neutral,,,average,
+McDonald (Sour),3433,positive,service+,,nice_place_plus_aspect,
+Mazzat,2202,positive,variety+;price+,,variety,
+Pizza Napoli Restaurant,3710,positive,food+;price-,,mixed,
+Beit Al Samak,3152,negative,price-,,mixed,
