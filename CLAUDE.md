@@ -16,7 +16,8 @@ without a clear need.
 ## Current status
 
 - Scope: **Barbar only** (256 reviews). Expand later via `CFI_BUSINESS`.
-- Dev gold labels: done (102). Test labels: **not labeled yet** (154).
+- Dev gold labels: done (102). Test labels: done blind (154; only 5 neutral, so report test
+  per-class scores alongside macro-F1). No model has been run on test yet.
 - Extraction prompts: `extract_v1` (baseline, 1 run), `extract_v2`-`extract_v4` (scored, 3 runs each).
   **`extract_v4` is the final, frozen prompt.** No further prompt iteration on dev.
 - Model: `gemini-3.5-flash-lite` via OpenAI-compatible client (`src/cfi/llm.py`).
@@ -28,6 +29,8 @@ without a clear need.
   `eval/fewshot_examples.csv`). vs v2: topic F1 0.93 → 0.95 and macro-F1 0.93 → 0.97 (beyond noise);
   sentiment unchanged overall, but "جيد" now often read as `neutral` (and 1462 always). See §5.
 - `parse_output` accepts an object wrapped in a one-element list (seen in v3), recorded as a format problem.
+- Token usage and latency are recorded per call (cache entries and extraction CSV columns) since
+  2026-12-12; earlier cache entries have none. Gemini cost per review is measured on a small extra v4 run.
 - v4 = v3 + "جيد and other approval words are positive; neutral needs explicitly average wording" + "single
   object, never a list". Dev (3 runs): sentiment macro-F1 0.94, topic F1 0.96, macro-F1 0.97, 0 format
   problems. Pre-set stopping rule only partly met (1462 not recovered); v4 frozen anyway, deviation
@@ -44,8 +47,8 @@ without a clear need.
    the shell, not `.env`, while Gemini results are still being used (`evaluate`/`variation` default to
    `LLM_MODEL`). Raise Ollama's context window (`OLLAMA_CONTEXT_LENGTH=8192`): the prompt is ~2k tokens
    and a smaller window silently truncates it. Only format fixes allowed for the new model, no new rules.
-   `variation --compare` compares prompts only; add a model comparison option first.
-5. Choose the model on dev; user labels the **test** split blind; one final test run; then move on
+   Compare with `variation --model <qwen> --compare-model gemini-3.5-flash-lite`.
+5. Choose the model on dev; ~~user labels the **test** split blind~~ (done); one final test run; then move on
    to question answering (full-context baseline first; RAG as a comparison later).
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
@@ -85,7 +88,8 @@ uv run python -m cfi.data
 uv run python -m cfi.labeling create|export
 uv run python -m cfi.extract --prompt extract_v2 [--limit N] [--split dev|test] [--run N]
 uv run python -m cfi.evaluate --prompt extract_v2 [--split dev|test] [--run N]
-uv run python -m cfi.variation --prompt extract_v2 --runs 3 [--compare extract_v1]
+uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [--compare-model MODEL]
+uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-price X --output-price Y]
 ```
 
 ## Key files
@@ -100,6 +104,7 @@ uv run python -m cfi.variation --prompt extract_v2 --runs 3 [--compare extract_v
 | `src/cfi/llm.py` | Cached OpenAI-compatible client |
 | `src/cfi/extract.py` | Batch extraction |
 | `src/cfi/evaluate.py` | Scoring, evidence levels, bootstrap CIs |
-| `src/cfi/variation.py` | Run-to-run spread, flipping and always-wrong reviews; `--compare` two prompts review by review |
+| `src/cfi/variation.py` | Run-to-run spread, flipping and always-wrong reviews; `--compare` / `--compare-model` review by review |
+| `src/cfi/cost.py` | Tokens, latency and cost estimate per review (prices as arguments) |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |
 | `src/cfi/config.py` | Paths and env settings |

@@ -23,6 +23,9 @@ One label per review: `positive`, `negative`, or `neutral`. Label polarity, not 
 
 Mixed reviews: label the reviewer's overall verdict, usually stated in the conclusion or
 dominating the text (1651: complains about crowding but "من الذ المطاعم" = `positive`).
+Praise followed by a complaint (joined by "بس" or "لكن") is `positive`, even when the complaint is
+strong, unless the reviewer states an overall negative verdict (won't return, not recommended, or the
+complaint is the conclusion). Example: 1462, good but slow, is `positive`.
 The mix itself is captured by topic labels below.
 
 ## 2. Topics with sentiment
