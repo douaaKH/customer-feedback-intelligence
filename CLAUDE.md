@@ -76,7 +76,9 @@ Do not score the test split until frozen. Do not put test reviews into prompts a
 - After each experiment: update `docs/experiments.md` and the README status / results if needed.
 - **Arabic in Markdown:** never separate two Arabic snippets with only digits or punctuation
   (`1459 "…", 1524 "…"` or `"…" = …`): bidi rendering on GitHub swaps them. Put an English word between
-  them (`and`, `(typo for …)`) or, in tables, one review per line with `<br>`.
+  them (`and`, `(typo for …)`) or, in tables, one review per line with `<br>`. Never start a paragraph or
+  list item with Arabic (digits and `**` don't count): GitHub takes the direction from the first letter,
+  and one Arabic-first item turns the whole list right to left. Start with an English word.
 - Prefer error-pattern analysis over chasing small score deltas on n=102 (sentiment intervals are
   ~±0.10). Topic per-topic and macro-F1 (topics with ≥5 gold tags) matter more than accuracy alone.
 

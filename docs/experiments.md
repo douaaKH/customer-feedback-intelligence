@@ -77,7 +77,7 @@ sentiment macro-F1 and 0.89 topic F1.
 
 1. **Mixed reviews became `neutral`** (1452, 1462, 1509): "good but slow" was split down the middle
    instead of labeled with the reviewer's overall verdict.
-2. **"مكان جميل" (nice place) tagged as `place`** (5 reviews, `place` precision 0.60). In Arabic
+2. **Generic "مكان جميل" (nice place) tagged as `place`** (5 reviews, `place` precision 0.60). In Arabic
    "مكان" can mean the restaurant as a whole. This was a **gap in the guidelines**, not only a model error.
 3. **Variety absorbed into food** (`variety` recall 0.57): "اكل متنوع" (diverse food) tagged `food`.
 4. **Dialect and very short phrases**: "لقمة هنية" (tasty bite) read as neutral.
@@ -85,7 +85,7 @@ sentiment macro-F1 and 0.89 topic F1.
 
 ### Decisions
 
-- Guidelines: generic praise of the place ("مكان جميل", "مطعم جميل") gets no topic; `place` is only for
+- Guidelines: generic praise of the place ("مكان جميل" or "مطعم جميل") gets no topic; `place` is only for
   specific physical attributes. Existing labels already followed this rule, so no relabeling.
 - Label corrections, made only where a label contradicted the guidelines, never to match the model:
   1604 gained `cleanliness+` ("طعام نضيف"); 1546 and 1586 changed to `neutral` (no opinion /
@@ -323,7 +323,7 @@ out of 9.
 - v3 is frozen. Its topic gains are real; its sentiment regression is a single, guideline-backed error.
 - **One final prompt, v4**, limited to two changes taken from the guidelines, not from new dev errors:
   1. Plain approval words such as "جيد" are positive; `neutral` requires explicitly average wording
-     ("متوسط", "عادي", "وسط").
+     ("متوسط" or "عادي" or "وسط").
   2. Return a single JSON object, never a list.
 
   No new few-shot example: the closest candidate (3690 "جيد و لكن تتأخر الخدمة…") nearly duplicates dev
@@ -342,7 +342,7 @@ out of 9.
 [`prompts/extract_v4.md`](../prompts/extract_v4.md) = v3 + two sentences, both from the guidelines:
 
 1. Plain approval words such as "جيد" (good) are `positive`, even as the whole review; a review is
-   `neutral` because of its opinion only with explicitly average wording ("متوسط", "عادي" or "وسط").
+   `neutral` because of its opinion only with explicitly average wording ("متوسط" or "عادي" or "وسط").
 2. Return a single JSON object, never a list.
 
 Caveat, recorded before running: "جيد" is the exact text of three dev reviews (1437, 1487, 1593). The
@@ -366,10 +366,10 @@ the prompt states their answer. The informative checks are reviews the rule does
 
 ### Review by review (`cfi.variation --compare extract_v3`)
 
-- **1459 "مقنع" fixed**: neutral in all v3 runs, positive in all v4 runs, and wrong in every run since v2.
+- **Fixed: 1459 "مقنع"** (convincing): neutral in all v3 runs, positive in all v4 runs, and wrong in every run since v2.
   The prompt never mentions this word, so this is the real evidence: the model generalized "approval words
   are positive" beyond the example it was given.
-- "جيد" (1437, 1487, 1593): positive in all runs (expected, see caveat; one cached decision counted
+- Reviews "جيد" (1437, 1487, 1593): positive in all runs (expected, see caveat; one cached decision counted
   three times).
 - **Nothing broke in sentiment**, and genuinely neutral reviews stayed neutral (1450, 1485, 1650).
 - Topics: 1500, 1518 and 1555 lose the occasional extra or missing tag. One worse: 1462 now gets
