@@ -408,3 +408,58 @@ read as neutral, despite the rule that mixed reviews are never neutral.
    model, not new rules.
 2. Choose the model on dev, then label the test split blind and run the chosen model on it once.
 
+## 7. Cost and latency
+
+Since 2026-12-12 every API call stores its token usage and latency in the cache, and the extraction CSV
+gets the columns `input_tokens`, `output_tokens`, `reasoning_tokens` and `latency_s`. Older cache entries
+have no usage, so cached v1-v4 runs cannot be costed after the fact. `cfi.cost` summarizes a run and
+estimates the cost from prices passed as arguments (the prices are not stored in the code because they
+change).
+
+### Gemini (`gemini-3.5-flash-lite`, prompt v4)
+
+Measured on a small extra run, so that every call is a real API call rather than a cache hit:
+
+```
+uv run python -m cfi.extract --prompt extract_v4 --run 4 --limit 10
+uv run python -m cfi.cost --prompt extract_v4 --run 4 --input-price 0.30 --output-price 2.50
+```
+
+Prices: $0.30 input and $2.50 output per 1M tokens (output includes thinking tokens).
+
+| Per review (n=10) | Mean | Median | Max |
+|---|---|---|---|
+| Input tokens | 1,260 | | |
+| Output tokens | 53 | | |
+| Latency (s) | 1.6 | 0.6 | 9.1 |
+
+Cost per review = 1,260 × $0.30 / 1M + 53 × $2.50 / 1M = $0.000378 + $0.000133 = **$0.000511**, i.e.
+**~$0.51 per 1,000 reviews**. At this rate Barbar (256 reviews) costs ~$0.13 per run and all of OCLAR
+(~3,900 reviews) ~$2.
+
+- **Input is 74% of the cost**, and it is almost all the fixed system prompt (rules + 8 few-shot
+  examples); the review itself is a few dozen tokens. Output is short because the JSON is compact.
+- **Latency:** typical calls take under a second; the mean is pulled up by a few slow calls (max 9.1 s),
+  which is network and server variation rather than the prompt.
+- **Caveat on thinking tokens:** Gemini's OpenAI-compatible endpoint returns no
+  `completion_tokens_details`, so thinking tokens are not reported separately. Input + output equals the
+  reported total, and a review with no aspects used only 12 output tokens, which suggests little or no
+  hidden thinking. Either way it is billed as output, so the estimate already includes it.
+- **Small sample:** 10 reviews. Token counts vary little (fixed prompt, short reviews), so the cost
+  estimate is reliable; the latency figures are rough.
+
+### Levers, if cost mattered
+
+Not applied: at these volumes the cost is negligible. In order of impact:
+
+1. **Several reviews per call**: the system prompt is paid once per batch instead of once per review.
+   Cuts input cost roughly by the batch size, but changes the task (the model sees several reviews at
+   once), so it would need re-scoring on dev.
+2. **Prompt (context) caching** for the fixed system prompt, where the provider supports it.
+3. **Batch APIs**: usually a large discount for non-urgent jobs.
+
+### Next
+
+Measure the local Qwen model with the same `cfi.cost` command (without prices: the cost is hardware and
+electricity, and the interesting figure is latency on the 6 GB GPU), then compare both models here.
+

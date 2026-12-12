@@ -57,6 +57,7 @@ def extract(reviews: pd.DataFrame, prompt_name: str, llm: LLM, run: int = 1) -> 
     system = load_prompt(prompt_name)
     rows = []
     for i, row in enumerate(reviews.itertuples(), 1):
+        llm.last_meta = {}
         try:
             output = llm.complete_json(system, row.review, run=run)
             parsed = parse_output(output)
@@ -64,7 +65,8 @@ def extract(reviews: pd.DataFrame, prompt_name: str, llm: LLM, run: int = 1) -> 
             raise  # quota exhausted: stop; cached reviews are skipped when re-run
         except (json.JSONDecodeError, APIStatusError) as e:
             output, parsed = None, {"sentiment": "", "topics": "", "problems": f"{type(e).__name__}: {e}"}
-        rows.append({"review_id": row.review_id, **parsed, "raw": json.dumps(output, ensure_ascii=False)})
+        meta = {k: v for k, v in llm.last_meta.items() if k != "cached"}
+        rows.append({"review_id": row.review_id, **parsed, "raw": json.dumps(output, ensure_ascii=False), **meta})
         print(f"[{i}/{len(reviews)}] {row.review_id}: {parsed['sentiment']} {parsed['topics']} {parsed['problems']}")
     return pd.DataFrame(rows)
 

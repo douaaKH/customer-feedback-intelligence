@@ -4,8 +4,9 @@ Bootstrap intervals (in `evaluate`) measure sampling noise: which reviews are in
 This measures model noise: the same reviews, the same prompt, sampled again. A prompt-to-prompt
 difference smaller than the run-to-run spread, or driven by reviews that flip anyway, is not evidence.
 
-With `--compare BASELINE`, also compares two prompts review by review: a review counts as fixed only if
-it is wrong in every baseline run and right in every new run (and broken the other way round).
+With `--compare PROMPT` and/or `--compare-model MODEL`, also compares against a baseline (another prompt,
+another model, or both) review by review: a review counts as fixed only if it is wrong in every baseline
+run and right in every new run (and broken the other way round).
 """
 import argparse
 import json
@@ -67,7 +68,8 @@ def compare(new: pd.DataFrame, new_summary: dict, base: pd.DataFrame, base_summa
             n_runs: int, new_name: str, base_name: str) -> tuple[dict, pd.DataFrame]:
     """Review-by-review comparison of two prompts, each sampled `n_runs` times."""
     print(f"\n=== {new_name} vs {base_name} ({n_runs} runs each) ===")
-    print(f"{'metric':<20}{base_name:<16}{new_name:<16}delta   (mean ±half range; |delta| <= larger range = noise)")
+    w = max(16, len(base_name) + 2, len(new_name) + 2)
+    print(f"{'metric':<20}{base_name:<{w}}{new_name:<{w}}delta   (mean ±half range; |delta| <= larger range = noise)")
     metrics = {}
     for name in METRICS:
         b, n = base_summary[name], new_summary[name]
@@ -75,8 +77,9 @@ def compare(new: pd.DataFrame, new_summary: dict, base: pd.DataFrame, base_summa
         noise = max(b["range"], n["range"])
         metrics[name] = {"base_mean": b["mean"], "new_mean": n["mean"], "delta": delta,
                          "max_range": noise, "beyond_noise": abs(delta) > noise}
-        print(f"{name:<20}{b['mean']:.3f} ±{b['range'] / 2:.3f}    {n['mean']:.3f} ±{n['range'] / 2:.3f}    "
-              f"{delta:+.3f}  {'beyond noise' if abs(delta) > noise else 'within noise'}")
+        base_cell = f"{b['mean']:.3f} ±{b['range'] / 2:.3f}"
+        new_cell = f"{n['mean']:.3f} ±{n['range'] / 2:.3f}"
+        print(f"{name:<20}{base_cell:<{w}}{new_cell:<{w}}{delta:+.3f}  {'beyond noise' if abs(delta) > noise else 'within noise'}")
 
     both = base.merge(new, on=["review_id", "review", "sentiment_gold", "topics_gold", "unsure"],
                       suffixes=("_base", "_new"))
@@ -113,7 +116,9 @@ def main() -> None:
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--compare", metavar="BASELINE_PROMPT",
-                        help="also compare review by review against this prompt (same model, split and runs)")
+                        help="compare review by review against this prompt (default: same prompt)")
+    parser.add_argument("--compare-model", metavar="BASELINE_MODEL",
+                        help="compare review by review against this model (default: same model)")
     args = parser.parse_args()
     runs = range(1, args.runs + 1)
     s_cols = [f"sentiment_run{r}" for r in runs]
@@ -172,11 +177,23 @@ def main() -> None:
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(f"\nSaved {out}\nSaved {len(flips)} flipping reviews (with text) to {flips_path}")
 
-    if args.compare:
-        base_wide, base_summary = run_table(args.compare, args.model, args.split, args.runs)
-        result, changed = compare(wide, summary, base_wide, base_summary, args.runs, args.prompt, args.compare)
-        result = {"new": args.prompt, "baseline": args.compare, "runs": args.runs, "n": n, **result}
-        name = f"{base}_vs_{args.compare}"
+    if args.compare or args.compare_model:
+        base_prompt = args.compare or args.prompt
+        base_model = args.compare_model or args.model
+        base_wide, base_summary = run_table(base_prompt, base_model, args.split, args.runs)
+        # Label each side by what differs: prompt names, model names, or both.
+        def label(prompt: str, model: str) -> str:
+            parts = ([prompt] if base_prompt != args.prompt else []) + ([model] if base_model != args.model else [])
+            return "/".join(parts)
+        new_label, base_label = label(args.prompt, args.model), label(base_prompt, base_model)
+        result, changed = compare(wide, summary, base_wide, base_summary, args.runs, new_label, base_label)
+        result = {"new": {"prompt": args.prompt, "model": args.model},
+                  "baseline": {"prompt": base_prompt, "model": base_model}, "runs": args.runs, "n": n, **result}
+        model_slug = base_model.replace("/", "_").replace(":", "_")
+        suffix = (base_prompt if base_model == args.model
+                  else model_slug if base_prompt == args.prompt
+                  else f"{base_prompt}_{model_slug}")
+        name = f"{base}_vs_{suffix}"
         out = RESULTS_DIR / f"{name}.json"
         out.write_text(json.dumps(result, indent=2), encoding="utf-8")
         changed_path = config.PROCESSED_DIR / f"{name}_changes.csv"

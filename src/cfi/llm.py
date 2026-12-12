@@ -14,7 +14,8 @@ class LLM:
 
     The cache stores raw response text keyed by everything that affects the output
     (model, messages, parameters), so re-running an experiment never re-calls the API
-    and changing the prompt or model naturally produces new calls.
+    and changing the prompt or model naturally produces new calls. Each entry also keeps the
+    token usage and latency of the original call (absent in entries cached before they were recorded).
     """
 
     def __init__(self, model: str | None = None):
@@ -25,6 +26,7 @@ class LLM:
         self.min_interval = 60 / config.LLM_RPM if config.LLM_RPM else 0
         self._last_call = 0.0
         self._cache = self._load_cache()
+        self.last_meta: dict = {}  # usage and latency of the most recent request (original call if cached)
 
     def complete_json(self, system: str, user: str, run: int = 1) -> dict:
         """`run` > 1 gives the same request a separate cache entry, to sample it again (run-to-run noise).
@@ -42,11 +44,17 @@ class LLM:
 
         keyed = request if run == 1 else {**request, "run": run}
         key = hashlib.sha256(json.dumps(keyed, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-        if key not in self._cache:
+        cached = key in self._cache
+        if not cached:
             self._throttle()
+            start = time.perf_counter()
             response = self.client.chat.completions.create(**request)
-            self._store(key, response.choices[0].message.content or "")
-        return json.loads(self._cache[key])
+            latency = time.perf_counter() - start
+            usage = response.usage.model_dump() if response.usage else None
+            self._store(key, response.choices[0].message.content or "", usage, latency)
+        entry = self._cache[key]
+        self.last_meta = {"cached": cached, **usage_summary(entry.get("usage")), "latency_s": entry.get("latency_s")}
+        return json.loads(entry["text"])
 
     def _throttle(self) -> None:
         wait = self._last_call + self.min_interval - time.monotonic()
@@ -54,14 +62,30 @@ class LLM:
             time.sleep(wait)
         self._last_call = time.monotonic()
 
-    def _load_cache(self) -> dict[str, str]:
+    def _load_cache(self) -> dict[str, dict]:
         if not CACHE_PATH.exists():
             return {}
         with CACHE_PATH.open(encoding="utf-8") as f:
-            return {entry["key"]: entry["text"] for entry in map(json.loads, f)}
+            return {entry["key"]: entry for entry in map(json.loads, f)}
 
-    def _store(self, key: str, text: str) -> None:
-        self._cache[key] = text
+    def _store(self, key: str, text: str, usage: dict | None, latency: float) -> None:
+        entry = {"key": key, "model": self.model, "text": text, "usage": usage, "latency_s": round(latency, 3)}
+        self._cache[key] = entry
         CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
         with CACHE_PATH.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"key": key, "model": self.model, "text": text}, ensure_ascii=False) + "\n")
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def usage_summary(usage: dict | None) -> dict:
+    """Input, output and reasoning tokens from an OpenAI-style `usage` dict (None when not recorded).
+
+    In the OpenAI format, reasoning tokens are part of `completion_tokens`, so output tokens already
+    include them. Providers differ, so the raw `usage` dict stays in the cache for checking.
+    """
+    usage = usage or {}
+    details = usage.get("completion_tokens_details") or {}
+    return {
+        "input_tokens": usage.get("prompt_tokens"),
+        "output_tokens": usage.get("completion_tokens"),
+        "reasoning_tokens": details.get("reasoning_tokens"),
+    }
