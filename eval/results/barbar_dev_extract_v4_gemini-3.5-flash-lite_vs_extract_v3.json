@@ -1,0 +1,67 @@
+{
+  "new": "extract_v4",
+  "baseline": "extract_v3",
+  "runs": 3,
+  "n": 102,
+  "metrics": {
+    "sentiment_macro_f1": {
+      "base_mean": 0.8830749689162133,
+      "new_mean": 0.9379864437556745,
+      "delta": 0.05491147483946124,
+      "max_range": 0.03247693926896489,
+      "beyond_noise": true
+    },
+    "sentiment_accuracy": {
+      "base_mean": 0.9411764705882354,
+      "new_mean": 0.9705882352941176,
+      "delta": 0.02941176470588225,
+      "max_range": 0.02941176470588236,
+      "beyond_noise": false
+    },
+    "topic_f1": {
+      "base_mean": 0.952934955050238,
+      "new_mean": 0.9565217391304349,
+      "delta": 0.0035867840801969697,
+      "max_range": 0.015512074739996384,
+      "beyond_noise": false
+    },
+    "topic_macro_f1": {
+      "base_mean": 0.9689919100697718,
+      "new_mean": 0.9653123192596876,
+      "delta": -0.0036795908100841768,
+      "max_range": 0.032320996270955527,
+      "beyond_noise": false
+    },
+    "topic_exact_match": {
+      "base_mean": 0.9248366013071895,
+      "new_mean": 0.9313725490196078,
+      "delta": 0.006535947712418277,
+      "max_range": 0.02941176470588236,
+      "beyond_noise": false
+    }
+  },
+  "sentiment": {
+    "fixed": [
+      1459
+    ],
+    "broken": [],
+    "better": [
+      1437,
+      1487,
+      1593
+    ],
+    "worse": []
+  },
+  "topics": {
+    "fixed": [],
+    "broken": [],
+    "better": [
+      1500,
+      1518,
+      1555
+    ],
+    "worse": [
+      1462
+    ]
+  }
+}

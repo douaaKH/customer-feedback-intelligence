@@ -17,8 +17,8 @@ without a clear need.
 
 - Scope: **Barbar only** (256 reviews). Expand later via `CFI_BUSINESS`.
 - Dev gold labels: done (102). Test labels: **not labeled yet** (154).
-- Extraction prompts: `extract_v1` (baseline, 1 run), `extract_v2` and `extract_v3` (scored, 3 runs each).
-  `extract_v4` next: the **last** prompt iteration (see stopping rule in `docs/experiments.md` §5).
+- Extraction prompts: `extract_v1` (baseline, 1 run), `extract_v2`-`extract_v4` (scored, 3 runs each).
+  **`extract_v4` is the final, frozen prompt.** No further prompt iteration on dev.
 - Model: `gemini-3.5-flash-lite` via OpenAI-compatible client (`src/cfi/llm.py`).
 - Run-to-run variation measured for v2 (3 runs): sentiment macro-F1 0.87-0.91, topic F1 0.92-0.94.
   v1 vs v2 sentiment is within noise. Every prompt is now scored from 3 runs. See `docs/experiments.md` §4.
@@ -28,18 +28,24 @@ without a clear need.
   `eval/fewshot_examples.csv`). vs v2: topic F1 0.93 → 0.95 and macro-F1 0.93 → 0.97 (beyond noise);
   sentiment unchanged overall, but "جيد" now often read as `neutral` (and 1462 always). See §5.
 - `parse_output` accepts an object wrapped in a one-element list (seen in v3), recorded as a format problem.
+- v4 = v3 + "جيد and other approval words are positive; neutral needs explicitly average wording" + "single
+  object, never a list". Dev (3 runs): sentiment macro-F1 0.94, topic F1 0.96, macro-F1 0.97, 0 format
+  problems. Pre-set stopping rule only partly met (1462 not recovered); v4 frozen anyway, deviation
+  documented in `docs/experiments.md` §6.
 - Not started: embeddings, RAG / QA, UI, other models.
 
 ## Next steps (agreed order)
 
 1. ~~Run-to-run variation~~ done (v2, `--run N`, `cfi.variation`).
 2. ~~Few-shot v3~~ done.
-3. **v4 (final prompt)**: v3 + "جيد and similar approval words are positive; neutral needs explicitly
-   average wording" + "return a single object, never a list". 3 runs, `--compare extract_v3`, then apply
-   the pre-set stopping rule (§5): freeze v4 if it keeps topic gains and recovers 1437/1487/1593/1462,
-   else freeze v3.
-4. Optionally compare **one other model** on the same prompt / gold set.
-5. Freeze prompt + model; user labels the **test** split blind; one final test run; then move on
+3. ~~v4 (final prompt)~~ done and frozen.
+4. **Compare one local open-weight model on dev**: Qwen 7-8B instruct via Ollama
+   (`LLM_BASE_URL=http://localhost:11434/v1`), same frozen v4 prompt, 3 runs. Set the Ollama settings in
+   the shell, not `.env`, while Gemini results are still being used (`evaluate`/`variation` default to
+   `LLM_MODEL`). Raise Ollama's context window (`OLLAMA_CONTEXT_LENGTH=8192`): the prompt is ~2k tokens
+   and a smaller window silently truncates it. Only format fixes allowed for the new model, no new rules.
+   `variation --compare` compares prompts only; add a model comparison option first.
+5. Choose the model on dev; user labels the **test** split blind; one final test run; then move on
    to question answering (full-context baseline first; RAG as a comparison later).
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.

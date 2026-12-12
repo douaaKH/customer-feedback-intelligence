@@ -336,3 +336,75 @@ out of 9.
 
 1. v4 (3 runs), compared against v3 with `cfi.variation --compare extract_v3`.
 2. Apply the stopping rule, freeze, label the test split blind, run it once.
+
+## 6. Prompt v4: final prompt (frozen)
+
+[`prompts/extract_v4.md`](../prompts/extract_v4.md) = v3 + two sentences, both from the guidelines:
+
+1. Plain approval words such as "جيد" (good) are `positive`, even as the whole review; a review is
+   `neutral` because of its opinion only with explicitly average wording ("متوسط", "عادي" or "وسط").
+2. Return a single JSON object, never a list.
+
+Caveat, recorded before running: "جيد" is the exact text of three dev reviews (1437, 1487, 1593). The
+rule is a guidelines example, so it is legitimate, but recovering those three on dev is weak evidence:
+the prompt states their answer. The informative checks are reviews the rule does not name.
+
+### Results (3 runs each)
+
+| | v3 | v4 | Δ | |
+|---|---|---|---|---|
+| Sentiment macro-F1 | 0.883 (0.872-0.905) | 0.938 (0.921-0.946) | +0.055 | beyond noise |
+| Sentiment accuracy | 0.941 | 0.971 | +0.029 | within noise |
+| Topic F1 (with sign) | 0.953 (0.946-0.962) | 0.957 (0.957-0.957) | +0.004 | within noise |
+| Topic macro-F1 (6 topics) | 0.969 | 0.965 | −0.004 | within noise |
+| Exact topic match per review | 0.925 | 0.931 | +0.007 | within noise |
+
+- **Format:** 0 schema problems in all 3 runs (v3 had 3 list-wrapped outputs). **Evidence:** 0 invented,
+  0 spelling variants.
+- **Most stable prompt so far:** all runs agree on sentiment for 98% of reviews and on topics for 99%;
+  accuracy and every topic metric are identical across runs.
+
+### Review by review (`cfi.variation --compare extract_v3`)
+
+- **1459 "مقنع" fixed**: neutral in all v3 runs, positive in all v4 runs, and wrong in every run since v2.
+  The prompt never mentions this word, so this is the real evidence: the model generalized "approval words
+  are positive" beyond the example it was given.
+- "جيد" (1437, 1487, 1593): positive in all runs (expected, see caveat; one cached decision counted
+  three times).
+- **Nothing broke in sentiment**, and genuinely neutral reviews stayed neutral (1450, 1485, 1650).
+- Topics: 1500, 1518 and 1555 lose the occasional extra or missing tag. One worse: 1462 now gets
+  `place-` in all runs for "بسبب الزحمة" (because of the crowding). Gold has only `speed-`: crowding is in
+  `place`'s definition but is given here as the cause of slowness, so this is a gray area rather than a
+  clear model error.
+
+Stable errors under v4: sentiment 1412 and 1509 (both unsure gold) and 1462; topics 1490 and 1631
+(typos), 1524, 1533, 1629, 1412, 1462.
+
+### Applying the stopping rule
+
+The rule set in section 5 before running v4: freeze v4 if it keeps v3's topic gains **and** recovers 1437,
+1487, 1593 **and** 1462. Result:
+
+- Topic gains kept: yes. 1437, 1487 and 1593 recovered: yes.
+- **1462 not recovered**: neutral in 2 runs, negative in 1 ("جيد ولاكن بطئ بسبب الزحمة", gold positive).
+
+Read literally, the rule says freeze v3. **v4 was frozen anyway**, deviating from the rule on purpose:
+the fallback was meant for a v4 that does not help, and v4 is at least as good as v3 on every review for
+sentiment, with topics unchanged within noise. 1462 is also wrong under v3, so choosing v3 would not fix
+it. 1462 is recorded as a known error: mixed reviews whose praise is a single mild word can still be
+read as neutral, despite the rule that mixed reviews are never neutral.
+
+### Decisions
+
+- **`extract_v4` is the final prompt.** Prompt iteration ends here; no v5 on dev.
+- Next, before the test split: compare one local open-weight model on dev with the same frozen prompt
+  (see Next). The model is chosen on dev; the test split is used once, for the chosen model.
+
+### Next
+
+1. Local open-weight model via Ollama (OpenAI-compatible endpoint), a Qwen 7-8B instruct model with
+   Arabic support (Apache 2.0), fits the 6 GB GPU. Same frozen v4 prompt, 3 runs on dev. The comparison
+   favors Gemini, since the prompts were refined on its errors; only format fixes are allowed for the new
+   model, not new rules.
+2. Choose the model on dev, then label the test split blind and run the chosen model on it once.
+

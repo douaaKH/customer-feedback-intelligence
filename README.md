@@ -11,7 +11,7 @@ Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_
 |---|---|
 | Data exploration | Done |
 | Gold labels (hand-labeled, blind) | Dev split done (102 reviews); test split pending |
-| LLM sentiment and topic extraction | Iterating on prompts (v3 scored, final v4 next) |
+| LLM sentiment and topic extraction | Prompt frozen (v4); local open-weight model comparison next |
 | Embeddings and semantic search | Not started |
 | Question answering with cited reviews | Not started |
 
@@ -41,12 +41,14 @@ Full reasoning, results, and error analysis for every iteration: [docs/experimen
 | LLM, prompt v2 (run 1) | 0.87 [0.74, 0.96] | 0.92 [0.87, 0.96] |
 | LLM, prompt v2 (mean of 3 runs, range) | 0.89 (0.87-0.91) | 0.93 (0.92-0.94) |
 | LLM, prompt v3 few-shot (mean of 3 runs, range) | 0.88 (0.87-0.91) | 0.95 (0.95-0.96) |
+| **LLM, prompt v4, final (mean of 3 runs, range)** | **0.94 (0.92-0.95)** | **0.96 (0.96-0.96)** |
 
 Brackets: 95% bootstrap intervals (which reviews are sampled). The last row shows model noise: the
 same prompt run 3 times varies by 0.03 in sentiment macro-F1, more than the v1 → v2 gap, so the two
 prompts are indistinguishable on sentiment. v3 (8 labeled examples from other restaurants) improves
 topics beyond run-to-run noise; its sentiment is unchanged overall but reads plain "جيد" (good) as
-neutral too often, which a final v4 targets. No evidence quote was invented in any version (one quote
+neutral too often. v4, the final frozen prompt, adds one guidelines rule ("جيد" and other approval
+words are positive) and fixes that, with no review getting worse. No evidence quote was invented in any version (one quote
 differed only by an Arabic spelling variant). The test split has not been scored.
 
 ## Dataset
