@@ -1,0 +1,184 @@
+{
+  "n": 102,
+  "sentiment": {
+    "llm": {
+      "accuracy": 0.9411764705882353,
+      "macro_f1": 0.8480965485609447,
+      "macro_f1_ci": [
+        0.699593052856666,
+        0.9529691089789883
+      ]
+    },
+    "baseline_rating": {
+      "accuracy": 0.7745098039215687,
+      "macro_f1": 0.48279481562614096
+    },
+    "baseline_majority": {
+      "accuracy": 0.8333333333333334,
+      "macro_f1": 0.30303030303030304
+    },
+    "per_class": {
+      "positive": {
+        "precision": 0.9651162790697675,
+        "recall": 0.9764705882352941,
+        "f1-score": 0.9707602339181286,
+        "support": 85.0
+      },
+      "negative": {
+        "precision": 0.6666666666666666,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.75,
+        "support": 7.0
+      },
+      "neutral": {
+        "precision": 1.0,
+        "recall": 0.7,
+        "f1-score": 0.8235294117647058,
+        "support": 10.0
+      },
+      "accuracy": 0.9411764705882353,
+      "macro avg": {
+        "precision": 0.8772609819121447,
+        "recall": 0.8445378151260504,
+        "f1-score": 0.8480965485609447,
+        "support": 102.0
+      },
+      "weighted avg": {
+        "precision": 0.9480544155646756,
+        "recall": 0.9411764705882353,
+        "f1-score": 0.9411756274577254,
+        "support": 102.0
+      }
+    }
+  },
+  "topics": {
+    "with_polarity": {
+      "precision": 0.7572815533980582,
+      "recall": 0.8387096774193549,
+      "f1": 0.7959183673469389,
+      "support": 93,
+      "predicted": 103,
+      "f1_ci": [
+        0.7282594760312153,
+        0.8518560039860489
+      ]
+    },
+    "topic_only": {
+      "precision": 0.7669902912621359,
+      "recall": 0.8494623655913979,
+      "f1": 0.8061224489795918,
+      "support": 93,
+      "predicted": 103
+    },
+    "macro_f1": 0.8103637103637104,
+    "macro_f1_topics": [
+      "food",
+      "price",
+      "service",
+      "place",
+      "cleanliness",
+      "variety"
+    ],
+    "per_topic": {
+      "food": {
+        "precision": 0.74,
+        "recall": 0.925,
+        "f1": 0.8222222222222222,
+        "support": 40,
+        "predicted": 50
+      },
+      "price": {
+        "precision": 1.0,
+        "recall": 0.9444444444444444,
+        "f1": 0.9714285714285714,
+        "support": 18,
+        "predicted": 17
+      },
+      "service": {
+        "precision": 0.6666666666666666,
+        "recall": 1.0,
+        "f1": 0.8,
+        "support": 6,
+        "predicted": 9
+      },
+      "speed": {
+        "precision": 1.0,
+        "recall": 0.25,
+        "f1": 0.4,
+        "support": 4,
+        "predicted": 1
+      },
+      "place": {
+        "precision": 0.46153846153846156,
+        "recall": 0.6666666666666666,
+        "f1": 0.5454545454545455,
+        "support": 9,
+        "predicted": 13
+      },
+      "cleanliness": {
+        "precision": 0.8571428571428571,
+        "recall": 0.75,
+        "f1": 0.7999999999999999,
+        "support": 8,
+        "predicted": 7
+      },
+      "variety": {
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "f1": 0.923076923076923,
+        "support": 7,
+        "predicted": 6
+      },
+      "other": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 1,
+        "predicted": 0
+      }
+    },
+    "exact_match": 0.6862745098039216,
+    "no_topic_reviews": 43,
+    "no_topic_correctly_empty": 0.7906976744186046
+  },
+  "format": {
+    "reviews_with_problems": 0,
+    "evidence": {
+      "exact": 98,
+      "normalized": 2,
+      "not_found": 4
+    },
+    "evidence_failures": [
+      {
+        "review_id": 1409,
+        "evidence": "\u0627\u0644\u062e\u062f\u0645\u0629 \u0645\u0645\u062a\u0627\u0632\u0629",
+        "level": "normalized"
+      },
+      {
+        "review_id": 1412,
+        "evidence": " loinha al-manqousha tayeb men jebhaha",
+        "level": "not_found"
+      },
+      {
+        "review_id": 1524,
+        "evidence": "\u0644\u0642\u0629 \u0647\u0646\u064a\u0629",
+        "level": "not_found"
+      },
+      {
+        "review_id": 1597,
+        "evidence": "\u0645\u0637\u0639\u0645 \u0634\u0639\u0628\u064a .. \u0644\u0627\u0632\u0645 \u0627\u0644\u0648\u0627\u062d\u062f \u064a\u0632\u0648\u0631\u0647 \u0645\u0646 \u064a\u062c\u064a \u0639\u0644\u0649 \u0628\u064a\u0631\u0648\u062a",
+        "level": "not_found"
+      },
+      {
+        "review_id": 1647,
+        "evidence": "Trying lebanon local cuisine is a most when visiting alhamra street",
+        "level": "not_found"
+      },
+      {
+        "review_id": 1648,
+        "evidence": "\u062e\u062f\u0645\u0629 \u0633\u0631\u064a\u0639\u0647",
+        "level": "normalized"
+      }
+    ]
+  }
+}

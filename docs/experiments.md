@@ -458,8 +458,101 @@ Not applied: at these volumes the cost is negligible. In order of impact:
 2. **Prompt (context) caching** for the fixed system prompt, where the provider supports it.
 3. **Batch APIs**: usually a large discount for non-urgent jobs.
 
-### Next
+### Qwen (`qwen2.5:7b` via Ollama, prompt v4, local)
 
-Measure the local Qwen model with the same `cfi.cost` command (without prices: the cost is hardware and
-electricity, and the interesting figure is latency on the 6 GB GPU), then compare both models here.
+Hardware: GTX 1060 6 GB (driver 582.78), i7-7700HQ, 16 GB RAM. Ollama 0.40, context window 8192
+(`OLLAMA_CONTEXT_LENGTH`); 24 of 29 layers fit on the GPU (`ollama ps`: 21% CPU / 79% GPU), the rest run
+on the CPU. With the original driver (536.40, 2023) Ollama could not detect the GPU at all and ran
+100% on CPU.
+
+| Per review (n=102, run 1) | Mean | Median | Max |
+|---|---|---|---|
+| Input tokens | 1,317 | 1,314 | 1,424 |
+| Output tokens | 41 | 37 | 180 |
+| Latency (s) | 8.9 | 7.7 | 41.1 |
+
+Runs 2 and 3 are the same within a second (mean 8.2 s and 8.7 s, median 7.7 s in both).
+
+- **No per-token price**: the cost is the hardware and electricity, and the data never leaves the
+  machine. One run of 102 reviews takes ~15 minutes.
+- **5-13× slower than Gemini**: ~5× by the mean (8.9 s against 1.6 s) and ~13× by the median (7.7 s
+  against 0.6 s; Gemini's figures come from only 10 reviews). The time goes into running the model on a
+  consumer GPU, not the network.
+- Qwen's tokenizer reads the prompt as about the same number of tokens as Gemini's (1,317 against
+  1,260), so the 8192 window had a large margin; 4096 would also fit and might put the whole model on
+  the GPU. Not tested, since it would not change the outputs.
+
+## 8. Model comparison: Gemini vs a local open-weight model
+
+**Question:** is a free, private model running on a laptop GPU good enough for this task? Candidate:
+Qwen 2.5 7B Instruct (Apache 2.0, official Arabic support, fits in 6 GB at 4-bit). Llama was excluded
+(no official Arabic support); Aya Expanse 8B was the alternative (non-commercial license).
+
+**Rules, set before running:** same frozen v4 prompt, 3 runs on dev, only format fixes allowed (no new
+rules). The comparison favors Gemini, because the prompt was refined on Gemini's errors; that is
+accepted, since tuning a second prompt on dev would mean choosing the model on a different basis.
+Settings: `LLM_REASONING_EFFORT=off` (Qwen 2.5 has no thinking mode; config now accepts `off`, since a
+shell cannot override a `.env` value with an empty string).
+
+### Results (dev, 3 runs each)
+
+```
+uv run python -m cfi.variation --prompt extract_v4 --runs 3 --model qwen2.5:7b --compare-model gemini-3.5-flash-lite
+```
+
+| | Gemini 3.5 Flash-Lite | Qwen 2.5 7B | Δ | |
+|---|---|---|---|---|
+| Sentiment macro-F1 | 0.938 (0.921-0.946) | 0.848 (0.848-0.848) | −0.090 | beyond noise |
+| Sentiment accuracy | 0.971 | 0.941 | −0.029 | beyond noise |
+| Topic F1 (with sign) | 0.957 (0.957-0.957) | 0.803 (0.796-0.806) | −0.154 | beyond noise |
+| Topic macro-F1 (6 topics) | 0.965 | 0.823 | −0.142 | beyond noise |
+| Exact topic match per review | 0.931 | 0.693 | −0.239 | beyond noise |
+| Evidence not found in review | 0 / 0 / 0 | 9 / 4 / 4 | | |
+| Reviews with a schema problem | 0 / 0 / 0 | 1 / 0 / 2 | | |
+| Latency per review (median) | 0.6 s | 7.7 s | | |
+
+Qwen is very stable (sentiment identical in all 3 runs, topics agree on 89% of reviews), but stably
+worse. Qwen run 1 per topic: place precision 0.47, food precision 0.74 (it over-tags both), price 0.94,
+variety 0.92.
+
+### Error patterns
+
+Sentiment (4 broken, 1 fixed): the gap is in the rare classes, where one review moves macro-F1 a lot.
+
+- Two neutral reviews read as positive: 1498 "وجبات سريعة" (fast meals) and 1586.
+- Review 1452, a polite complaint about the staff after praising prices and speed, read as positive.
+- Review 1446 "فخم" (luxurious) with healthy food, read as negative: a plain misreading.
+- Fixed: 1462 "جيد ولاكن بطئ" (good but slow), the one review Gemini never got right.
+
+Topics (23 broken, 2 fixed): Qwen ignores rules that are stated in the prompt.
+
+1. **Generic praise tagged `food+`**: "جيد جدا" (very good, 1404 and 1425 and 1506), 1459 "مقنع"
+   (convincing), 1537 "يبدو جيدا" (looks good), 1430 "جيد ورخيص" (good and cheap). The prompt says
+   generic praise gets no topic.
+2. **Generic "nice place" tagged `place+`** (1426, 1496, 1554, 1578, 1597, 1647): exactly Gemini's main
+   v1 error, which the v2 rule fixed for Gemini. Qwen has the rule and still makes the error.
+3. **Fast service tagged `service+` instead of `speed+`** (1604, 1648).
+4. **Invented topic name**: `overall` (1476 in runs 1 and 3, 1490 in run 3), not in the topic list.
+
+**Evidence is the most serious problem for the next stage.** Qwen's quotes are sometimes not copied but
+rewritten, with typos and even Latin letters inside Arabic words: 1503 "شوarma طيبة" and 1470 "كثير
+طيبة عند Francisco", and 1524 "لقة هنية" (typo for "لقمة هنية"). Gemini copied every quote exactly in
+all runs. Question answering with cited reviews depends on exact quotes.
+
+### Interpretation
+
+The gap is mostly not Arabic comprehension (sentiment accuracy is 0.94) but **instruction following**:
+a 7B model applies a long list of labeling rules much less reliably than Gemini, and the rules that fixed
+Gemini's errors did not transfer. Closing the gap would need a Qwen-specific prompt (more examples
+instead of rules, or one question per topic), i.e. prompt tuning a second model on dev, which the rules
+exclude.
+
+### Decision
+
+- **Gemini 3.5 Flash-Lite with `extract_v4` is the final extraction system.** It is better on every
+  metric beyond noise, copies evidence exactly, is 5-13× faster here and costs ~$0.51 per 1,000 reviews.
+- Qwen is kept as the documented local baseline: free and private, at the cost of ~15 points of topic
+  F1, unreliable evidence and 5-13× the latency on this hardware.
+- Next: one run of Gemini v4 on the test split (labeled blind, never seen by any model), then question
+  answering.
 

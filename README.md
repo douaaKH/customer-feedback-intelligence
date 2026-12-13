@@ -10,8 +10,8 @@ Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_
 | Stage | Status |
 |---|---|
 | Data exploration | Done |
-| Gold labels (hand-labeled, blind) | Dev split done (102 reviews); test split pending |
-| LLM sentiment and topic extraction | Prompt frozen (v4); local open-weight model comparison next |
+| Gold labels (hand-labeled, blind) | Done: dev (102 reviews) and test (154 reviews) |
+| LLM sentiment and topic extraction | Prompt frozen (v4), model chosen (Gemini over local Qwen 2.5 7B); final test run next |
 | Embeddings and semantic search | Not started |
 | Question answering with cited reviews | Not started |
 
@@ -42,6 +42,7 @@ Full reasoning, results, and error analysis for every iteration: [docs/experimen
 | LLM, prompt v2 (mean of 3 runs, range) | 0.89 (0.87-0.91) | 0.93 (0.92-0.94) |
 | LLM, prompt v3 few-shot (mean of 3 runs, range) | 0.88 (0.87-0.91) | 0.95 (0.95-0.96) |
 | **LLM, prompt v4, final (mean of 3 runs, range)** | **0.94 (0.92-0.95)** | **0.96 (0.96-0.96)** |
+| Local Qwen 2.5 7B, same prompt v4 (mean of 3 runs, range) | 0.85 (0.85-0.85) | 0.80 (0.80-0.81) |
 
 Brackets: 95% bootstrap intervals (which reviews are sampled). The last row shows model noise: the
 same prompt run 3 times varies by 0.03 in sentiment macro-F1, more than the v1 → v2 gap, so the two
@@ -49,7 +50,12 @@ prompts are indistinguishable on sentiment. v3 (8 labeled examples from other re
 topics beyond run-to-run noise; its sentiment is unchanged overall but reads plain "جيد" (good) as
 neutral too often. v4, the final frozen prompt, adds one guidelines rule ("جيد" and other approval
 words are positive) and fixes that, with no review getting worse. No evidence quote was invented in any version (one quote
-differed only by an Arabic spelling variant). The test split has not been scored.
+differed only by an Arabic spelling variant).
+
+LLM rows use Gemini 3.5 Flash-Lite (~$0.51 per 1,000 reviews). A local open-weight model (Qwen 2.5 7B
+via Ollama, on a 6 GB laptop GPU) with the same frozen prompt is free and private but clearly worse: it
+ignores several labeling rules stated in the prompt, rewrites some evidence quotes instead of copying
+them, and takes 5-13× longer per review. Gemini was chosen on dev. The test split has not been scored.
 
 ## Dataset
 

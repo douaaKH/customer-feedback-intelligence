@@ -22,4 +22,7 @@ LLM_BASE_URL = os.getenv("LLM_BASE_URL")
 LLM_API_KEY = os.getenv("LLM_API_KEY")
 LLM_MODEL = os.getenv("LLM_MODEL")
 LLM_RPM = float(os.getenv("LLM_RPM") or 0)  # client-side throttle; 0 disables it
-LLM_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT")  # only sent if set; not all providers accept it
+# Only sent if set; not all providers accept it. "off" disables it (a shell can't override .env with "").
+LLM_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT")
+if LLM_REASONING_EFFORT == "off":
+    LLM_REASONING_EFFORT = None

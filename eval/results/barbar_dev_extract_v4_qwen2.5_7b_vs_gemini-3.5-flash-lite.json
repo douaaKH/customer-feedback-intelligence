@@ -1,0 +1,104 @@
+{
+  "new": {
+    "prompt": "extract_v4",
+    "model": "qwen2.5:7b"
+  },
+  "baseline": {
+    "prompt": "extract_v4",
+    "model": "gemini-3.5-flash-lite"
+  },
+  "runs": 3,
+  "n": 102,
+  "metrics": {
+    "sentiment_macro_f1": {
+      "base_mean": 0.9379864437556745,
+      "new_mean": 0.8480965485609447,
+      "delta": -0.08988989519472979,
+      "max_range": 0.02543204658589282,
+      "beyond_noise": true
+    },
+    "sentiment_accuracy": {
+      "base_mean": 0.9705882352941176,
+      "new_mean": 0.9411764705882352,
+      "delta": -0.02941176470588247,
+      "max_range": 0.0,
+      "beyond_noise": true
+    },
+    "topic_f1": {
+      "base_mean": 0.9565217391304349,
+      "new_mean": 0.8026195552848004,
+      "delta": -0.15390218384563448,
+      "max_range": 0.010051781906792345,
+      "beyond_noise": true
+    },
+    "topic_macro_f1": {
+      "base_mean": 0.9653123192596876,
+      "new_mean": 0.823388223761199,
+      "delta": -0.1419240954984886,
+      "max_range": 0.02383958633958627,
+      "beyond_noise": true
+    },
+    "topic_exact_match": {
+      "base_mean": 0.9313725490196078,
+      "new_mean": 0.6928104575163397,
+      "delta": -0.23856209150326801,
+      "max_range": 0.009803921568627416,
+      "beyond_noise": true
+    }
+  },
+  "sentiment": {
+    "fixed": [
+      1462
+    ],
+    "broken": [
+      1446,
+      1452,
+      1498,
+      1586
+    ],
+    "better": [],
+    "worse": []
+  },
+  "topics": {
+    "fixed": [
+      1462,
+      1524
+    ],
+    "broken": [
+      1404,
+      1425,
+      1426,
+      1430,
+      1441,
+      1446,
+      1459,
+      1478,
+      1484,
+      1496,
+      1500,
+      1501,
+      1506,
+      1537,
+      1554,
+      1578,
+      1596,
+      1597,
+      1604,
+      1632,
+      1645,
+      1647,
+      1648
+    ],
+    "better": [],
+    "worse": [
+      1431,
+      1452,
+      1485,
+      1498,
+      1509,
+      1515,
+      1589,
+      1641
+    ]
+  }
+}

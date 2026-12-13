@@ -35,21 +35,24 @@ without a clear need.
   object, never a list". Dev (3 runs): sentiment macro-F1 0.94, topic F1 0.96, macro-F1 0.97, 0 format
   problems. Pre-set stopping rule only partly met (1462 not recovered); v4 frozen anyway, deviation
   documented in `docs/experiments.md` §6.
-- Not started: embeddings, RAG / QA, UI, other models.
+- Model comparison done (`docs/experiments.md` §8): local Qwen 2.5 7B (Ollama, same v4 prompt, 3 runs)
+  scores sentiment macro-F1 0.85, topic F1 0.80, has 4-9 evidence quotes per run not found in the review,
+  and is 5-13× slower. **Final extraction system: Gemini 3.5 Flash-Lite + `extract_v4`.**
+  `LLM_REASONING_EFFORT=off` disables reasoning_effort (needed for Ollama models without thinking).
+- Not started: test run, embeddings, RAG / QA, UI.
 
 ## Next steps (agreed order)
 
 1. ~~Run-to-run variation~~ done (v2, `--run N`, `cfi.variation`).
 2. ~~Few-shot v3~~ done.
 3. ~~v4 (final prompt)~~ done and frozen.
-4. **Compare one local open-weight model on dev**: Qwen 7-8B instruct via Ollama
-   (`LLM_BASE_URL=http://localhost:11434/v1`), same frozen v4 prompt, 3 runs. Set the Ollama settings in
-   the shell, not `.env`, while Gemini results are still being used (`evaluate`/`variation` default to
-   `LLM_MODEL`). Raise Ollama's context window (`OLLAMA_CONTEXT_LENGTH=8192`): the prompt is ~2k tokens
-   and a smaller window silently truncates it. Only format fixes allowed for the new model, no new rules.
-   Compare with `variation --model <qwen> --compare-model gemini-3.5-flash-lite`.
-5. Choose the model on dev; ~~user labels the **test** split blind~~ (done); one final test run; then move on
-   to question answering (full-context baseline first; RAG as a comparison later).
+4. ~~Compare one local open-weight model on dev~~ done: Qwen 2.5 7B via Ollama (settings in the shell,
+   not `.env`; `OLLAMA_CONTEXT_LENGTH=8192`). Gemini chosen.
+5. ~~Choose the model on dev~~ and ~~label the test split blind~~ done. **Next: one final test run** with
+   Gemini + v4 (`extract`/`evaluate --split test`, run 1 only), report per-class scores (5 neutral).
+6. Then a first UI (planned: FastAPI + Jinja2 pages over stored predictions for all 256 reviews; overview,
+   review explorer with evidence highlighted, model-quality page), then question answering
+   (full-context baseline first; RAG as a comparison later; `POST /api/ask` in the same app).
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
 
