@@ -39,7 +39,11 @@ without a clear need.
   scores sentiment macro-F1 0.85, topic F1 0.80, has 4-9 evidence quotes per run not found in the review,
   and is 5-13× slower. **Final extraction system: Gemini 3.5 Flash-Lite + `extract_v4`.**
   `LLM_REASONING_EFFORT=off` disables reasoning_effort (needed for Ollama models without thinking).
-- Not started: test run, embeddings, RAG / QA, UI.
+- **Test split scored once (final, §9)**: sentiment accuracy 0.96, macro-F1 0.85 (neutral precision 0.50,
+  only 5 neutral), topic F1 0.96, 0 evidence problems. Extraction stage is closed: do not re-run or
+  re-score test, and no gold or prompt changes. 1399, 1570 and 1640 gold labels were reviewed and kept.
+  The model can repeat a tag (`food+;food+`): deduplicate in later stages.
+- Not started: UI, embeddings, RAG / QA.
 
 ## Next steps (agreed order)
 
@@ -48,9 +52,8 @@ without a clear need.
 3. ~~v4 (final prompt)~~ done and frozen.
 4. ~~Compare one local open-weight model on dev~~ done: Qwen 2.5 7B via Ollama (settings in the shell,
    not `.env`; `OLLAMA_CONTEXT_LENGTH=8192`). Gemini chosen.
-5. ~~Choose the model on dev~~ and ~~label the test split blind~~ done. **Next: one final test run** with
-   Gemini + v4 (`extract`/`evaluate --split test`, run 1 only), report per-class scores (5 neutral).
-6. Then a first UI (planned: FastAPI + Jinja2 pages over stored predictions for all 256 reviews; overview,
+5. ~~Choose the model on dev, label test blind, one final test run~~ done.
+6. **Next: a first UI** (planned: FastAPI + Jinja2 pages over stored predictions for all 256 reviews; overview,
    review explorer with evidence highlighted, model-quality page), then question answering
    (full-context baseline first; RAG as a comparison later; `POST /api/ask` in the same app).
 

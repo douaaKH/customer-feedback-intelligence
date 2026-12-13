@@ -11,7 +11,8 @@ Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_
 |---|---|
 | Data exploration | Done |
 | Gold labels (hand-labeled, blind) | Done: dev (102 reviews) and test (154 reviews) |
-| LLM sentiment and topic extraction | Prompt frozen (v4), model chosen (Gemini over local Qwen 2.5 7B); final test run next |
+| LLM sentiment and topic extraction | Done: prompt v4, Gemini chosen over local Qwen 2.5 7B, scored once on test |
+| First UI (dashboard over stored predictions) | Next |
 | Embeddings and semantic search | Not started |
 | Question answering with cited reviews | Not started |
 
@@ -31,7 +32,7 @@ Full reasoning, results, and error analysis for every iteration: [docs/experimen
   errors are analyzed, and changes target specific error patterns. Prompt versions are never edited
   after being scored.
 
-## Preliminary results (dev split, 102 reviews)
+## Development results (dev split, 102 reviews)
 
 | | Sentiment macro-F1 | Topic F1 |
 |---|---|---|
@@ -55,7 +56,20 @@ differed only by an Arabic spelling variant).
 LLM rows use Gemini 3.5 Flash-Lite (~$0.51 per 1,000 reviews). A local open-weight model (Qwen 2.5 7B
 via Ollama, on a 6 GB laptop GPU) with the same frozen prompt is free and private but clearly worse: it
 ignores several labeling rules stated in the prompt, rewrites some evidence quotes instead of copying
-them, and takes 5-13× longer per review. Gemini was chosen on dev. The test split has not been scored.
+them, and takes 5-13× longer per review. Gemini was chosen on dev.
+
+## Test results (154 reviews, labeled blind, scored once)
+
+| | Sentiment accuracy | Sentiment macro-F1 | Topic F1 |
+|---|---|---|---|
+| Star rating as a label | 0.82 | 0.56 | |
+| Always "positive" | 0.84 | 0.31 | |
+| **Gemini 3.5 Flash-Lite, prompt v4** | **0.96** | **0.85** [0.70, 0.95] | **0.96** [0.93, 0.98] |
+
+Topic quality matches dev exactly, and all 181 evidence quotes are copied verbatim from the reviews.
+Sentiment macro-F1 is lower than on dev because the test split has only 5 neutral reviews: all 5 are
+found, but 5 other reviews (mostly mixed "good but..." reviews) are also called neutral, which halves
+neutral precision. Accuracy holds at 0.96.
 
 ## Dataset
 

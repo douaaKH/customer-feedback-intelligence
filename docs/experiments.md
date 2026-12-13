@@ -556,3 +556,67 @@ exclude.
 - Next: one run of Gemini v4 on the test split (labeled blind, never seen by any model), then question
   answering.
 
+## 9. Final test results (Gemini 3.5 Flash-Lite + `extract_v4`)
+
+The test split (154 reviews) was labeled blind and scored once, with the system chosen on dev. Nothing
+was changed after the run: no prompt edits and no gold-label fixes.
+
+```
+uv run python -m cfi.extract --prompt extract_v4 --split test
+uv run python -m cfi.evaluate --prompt extract_v4 --split test
+```
+
+| | Dev (mean of 3 runs) | Test (1 run) |
+|---|---|---|
+| Sentiment accuracy | 0.971 | 0.96 |
+| Sentiment macro-F1 | 0.938 | 0.85 [0.70, 0.95] |
+| Topic F1 (with sign) | 0.957 | 0.96 [0.93, 0.98] |
+| Topic macro-F1 | 0.965 (6 topics) | 0.95 (7 topics: speed now has ≥5 gold tags) |
+| Exact topic match per review | 0.931 | 0.91 |
+| Schema problems / evidence not found | 0 / 0 | 0 / 0 (181 exact quotes) |
+
+Baselines on test: star rating macro-F1 0.56, always "positive" 0.31.
+
+Sentiment per class on test:
+
+| | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| positive | 1.00 | 0.98 | 0.99 | 130 |
+| negative | 0.94 | 0.84 | 0.89 | 19 |
+| neutral | 0.50 | 1.00 | 0.67 | 5 |
+
+### Sentiment errors (6)
+
+All 5 gold-neutral reviews were predicted neutral, but 5 other reviews were also called neutral. With
+only 5 neutral reviews, this halves neutral precision and is the whole macro-F1 drop; dev's 0.94 lies
+inside the test interval.
+
+1. **Mixed reviews (3)**, the weakness already seen on dev (1462):
+   - Review 1626, very tasty but very high prices: gold positive, predicted neutral.
+   - Review 1399, good food but service below standard: gold negative (the complaint is the conclusion),
+     predicted neutral.
+   - Review 1640, nice place but "prices are hell": gold positive, predicted negative. A borderline
+     label.
+2. **Short verdicts read as neutral (3)**: 1521 "صجة وعجقة جدآ" (very noisy and crowded) and 1591
+   "لا يأكل" (inedible), both negative; 1407 "كينق الشاورما" (king of shawarma), positive.
+
+### Topic errors
+
+Topic quality carries over from dev unchanged; every topic scores F1 0.90-0.98. Remaining errors are mostly
+a missed tag in a longer or general review (1504 and 1587 miss `food+`; 1610 praises the management,
+gold `service+`) and a few gray cases: 1570 "worth the money" tagged `price+` (gold: no topic, since worth
+the money does not mean cheap), 1637 `variety+` instead of `place+`, 1491 "مرتب" (tidy, about delivery)
+tagged `cleanliness+`.
+
+The model sometimes repeats a tag (`food+;food+` in 1651 and 1653). Scoring is unaffected (tags are
+compared as sets), but later stages should deduplicate.
+
+### Conclusion
+
+- **Topics generalize**: test F1 0.96 equals dev, with exact evidence for every quote.
+- **Sentiment accuracy generalizes** (0.96); macro-F1 is unstable on test because the neutral class has
+  5 reviews.
+- **Known weakness**: mixed reviews and very short verdicts, which are also the hardest reviews to label.
+- Extraction is complete. Next: a first UI over the stored predictions for all 256 reviews, then question
+  answering.
+
