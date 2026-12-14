@@ -144,6 +144,29 @@ def create_app(data: dict | None = None) -> FastAPI:
                         "polarity": get_args(Polarity), "split": get_args(Split)},
         })
 
+    @app.get("/quality", response_class=HTMLResponse, include_in_schema=False)
+    def quality_page(request: Request, split: str | None = None):
+        """The only page that shows gold labels: scores, and where the model and the labels differ."""
+        data = get_data()
+        quality = store.quality(data)
+        split = choice(split, Split)
+        rows = [d for d in quality["disagreements"] if split is None or d["split"] == split]
+        items = []
+        for d in rows:
+            review = store.get_review(data["reviews"], d["review_id"])
+            items.append({
+                **d,
+                "pieces": views.segments(review["text"], review["prediction"]["aspects"]),
+                "tags": views.tag_diff(d["prediction"]["topics"], d["gold"]["topics"]),
+            })
+        return templates.TemplateResponse(request, "quality.html", {
+            "data": data,
+            "metrics": quality["metrics"],
+            "split": split,
+            "total_disagreements": len(quality["disagreements"]),
+            "items": items,
+        })
+
     return app
 
 

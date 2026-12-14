@@ -102,6 +102,22 @@ def test_reviews_page_search(client):
     assert "1 review<" in client.get("/reviews", params={"q": "وجبه"}).text
 
 
+def test_quality_page_lists_disagreements(client):
+    response = client.get("/quality")
+    assert response.status_code == 200
+    page = response.text
+    assert "2 of 3 reviews differ" in page
+    assert "No saved scores" in page  # the fake prompt has no results files
+    assert "label only" not in page  # review 2: the label is a subset of the model's tags
+    assert "model only" in page  # review 2: the model added food−
+
+
+def test_quality_page_split_filter(client):
+    assert "0 shown" in client.get("/quality?split=dev").text  # both disagreements are in test
+    assert "2 shown" in client.get("/quality?split=test").text
+    assert "2 shown" in client.get("/quality?split=oops").text  # unknown value: all
+
+
 def test_stylesheet_is_public(client):
     assert client.get("/static/style.css").status_code == 200
 

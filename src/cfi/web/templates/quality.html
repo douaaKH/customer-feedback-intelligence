@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% set active = "quality" %}
+{% block title %}Model quality{% endblock %}
+
+{% macro num(value) %}{{ "%.2f" | format(value) if value is not none else "–" }}{% endmacro %}
+{% macro ci(interval) %}{% if interval %}<span class="muted small">[{{ num(interval[0]) }}–{{ num(interval[1]) }}]</span>{% endif %}{% endmacro %}
+
+{% block content %}
+<h1>How good is the model?</h1>
+<p>
+  The model's answers are compared with labels written by hand, following
+  written guidelines, without looking at star ratings. <strong>Dev</strong> reviews were used to develop the
+  prompt; <strong>test</strong> reviews were labeled blind and scored once, at the end, so they show how the
+  model does on reviews it was never tuned on.
+</p>
+<p class="muted small">{{ data.model }} · prompt {{ data.prompt }} · dev scores are from the run shown on this site
+  (the project log also reports the mean of 3 runs).</p>
+
+{% if metrics.dev or metrics.test %}
+  {% set splits = [("dev", "Dev"), ("test", "Test")] %}
+  <table class="scores">
+    <thead>
+      <tr><th></th>{% for key, label in splits %}<th>{{ label }}{% if metrics[key] %} <span class="muted small">({{ metrics[key].n }} reviews)</span>{% endif %}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for label, key, interval in [
+          ("Sentiment accuracy", "sentiment_accuracy", none),
+          ("Sentiment macro-F1", "sentiment_macro_f1", "sentiment_macro_f1_ci"),
+          ("Topic F1 (topic and sign)", "topic_f1", "topic_f1_ci"),
+          ("Topic macro-F1", "topic_macro_f1", none),
+          ("Reviews with exactly the right topics", "topic_exact_match", none)] %}
+        <tr>
+          <td>{{ label }}</td>
+          {% for split_key, _ in splits %}
+            {% set m = metrics[split_key] %}
+            <td><strong>{{ num(m[key]) if m else "–" }}</strong> {{ ci(m[interval]) if m and interval }}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      <tr class="baseline-head"><td colspan="3">Baselines for sentiment macro-F1</td></tr>
+      {% for label, key in [("Star rating used as the label", "baseline_rating_macro_f1"),
+                             ("Always answer “positive”", "baseline_majority_macro_f1")] %}
+        <tr class="muted">
+          <td>{{ label }}</td>
+          {% for split_key, _ in splits %}
+            {% set m = metrics[split_key] %}<td>{{ num(m[key]) if m else "–" }}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">
+    Numbers in brackets are 95% bootstrap intervals: the range the score could take with a different sample
+    of reviews (same predictions, reviews resampled). They are wide for sentiment macro-F1 because few
+    reviews are negative or neutral.
+  </p>
+
+  <h2>Sentiment, class by class</h2>
+  <table class="scores">
+    <thead>
+      <tr><th></th>{% for key, label in splits %}<th>{{ label }}: precision / recall / F1 <span class="muted small">(reviews)</span></th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for s in ["positive", "negative", "neutral"] %}
+        <tr>
+          <td><span class="badge {{ s }}">{{ s }}</span></td>
+          {% for split_key, _ in splits %}
+            {% set c = metrics[split_key].sentiment_per_class[s] if metrics[split_key] %}
+            <td>{% if c %}{{ num(c.precision) }} / {{ num(c.recall) }} / <strong>{{ num(c["f1-score"]) }}</strong>
+                <span class="muted small">({{ c.support | int }})</span>{% else %}–{% endif %}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <details class="explain">
+    <summary>What do these numbers mean?</summary>
+    <ul>
+      <li><strong>Accuracy</strong>: share of reviews whose overall sentiment is right. Most reviews are
+        positive, so answering “positive” every time already scores above 0.8.</li>
+      <li><strong>Macro-F1</strong>: the score of each class averaged with equal weight, so the rare
+        negative and neutral reviews count as much as the many positive ones. With only a handful of
+        neutral reviews, one mistake moves it a lot, which is why the test score has a wide interval.</li>
+      <li><strong>Precision / recall</strong>: of the reviews the model put in a class, how many belong there;
+        of the reviews that belong there, how many it found.</li>
+      <li><strong>Topic F1</strong>: compares the topic tags (such as “price, complaint”) with the labels,
+        counting extra and missed tags.</li>
+      <li><strong>[ranges]</strong>: 95% bootstrap intervals, how much the score could move with a different
+        sample of reviews.</li>
+    </ul>
+  </details>
+{% else %}
+  <p class="muted">No saved scores for this prompt and model.</p>
+{% endif %}
+
+<h2 id="disagreements">Where the model disagrees with the labels</h2>
+<p class="muted">
+  {{ total_disagreements }} of {{ data.reviews | length }} reviews differ in sentiment, topics or both.
+  Some are model mistakes, some are borderline reviews where a human could argue either way.
+</p>
+<p class="split-links">
+  Show:
+  {% for value, label in [(none, "all"), ("dev", "dev"), ("test", "test")] %}
+    {% if split == value %}<strong>{{ label }}</strong>
+    {% else %}<a href="/quality{{ '?split=' ~ value if value }}#disagreements">{{ label }}</a>{% endif %}
+  {% endfor %}
+  <span class="muted">· {{ items | length }} shown</span>
+</p>
+
+{% for d in items %}
+  <article class="review-card">
+    <div class="review-meta">
+      <span class="muted">#{{ d.review_id }} · {{ d.split }}{% if d.gold.unsure %} · label marked unsure{% endif %}</span>
+      <span class="muted small">differs in {{ d.differs | join(" and ") }}</span>
+    </div>
+    <p class="review-text" dir="rtl" lang="ar">
+      {%- for piece in d.pieces -%}
+        {%- if piece.sentiment -%}<mark class="{{ piece.sentiment }}-bg">{{ piece.text }}</mark>
+        {%- else -%}{{ piece.text }}{%- endif -%}
+      {%- endfor -%}
+    </p>
+    <table class="compare">
+      <tr>
+        <th>Sentiment</th>
+        <td>model <span class="badge {{ d.prediction.sentiment }}">{{ d.prediction.sentiment }}</span></td>
+        <td>label <span class="badge {{ d.gold.sentiment }}">{{ d.gold.sentiment }}</span>
+          {% if "sentiment" in d.differs %}<span class="differs">≠</span>{% endif %}</td>
+      </tr>
+      <tr>
+        <th>Topics</th>
+        <td colspan="2" class="chips">
+          {% for t in d.tags %}
+            {% set positive = t.tag.endswith("+") %}
+            <span class="chip {{ 'positive' if positive else 'negative' }} {{ t.status }}"
+                  title="{{ {'both': 'model and label agree', 'model_only': 'only the model (extra)', 'label_only': 'only the label (missed by the model)'}[t.status] }}">
+              {{ t.tag[:-1] }} {{ "+" if positive else "−" }}
+              {% if t.status == "model_only" %}<small>model only</small>{% elif t.status == "label_only" %}<small>label only</small>{% endif %}
+            </span>
+          {% else %}
+            <span class="muted small">no topics on either side</span>
+          {% endfor %}
+        </td>
+      </tr>
+    </table>
+  </article>
+{% else %}
+  <p class="muted">No disagreements.</p>
+{% endfor %}
+{% endblock %}

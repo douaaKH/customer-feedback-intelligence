@@ -43,9 +43,10 @@ without a clear need.
   only 5 neutral), topic F1 0.96, 0 evidence problems. Extraction stage is closed: do not re-run or
   re-score test, and no gold or prompt changes. 1399, 1570 and 1640 gold labels were reviewed and kept.
   The model can repeat a tag (`food+;food+`): deduplicate in later stages.
-- UI in progress: predictions file, `store.py` and the FastAPI app (`app.py`: JSON API, overview and reviews
-  pages) done with tests; model-quality page next. Page filters ignore empty or unknown values (`choice()`);
-  the JSON API rejects them with 422. Deployment not decided: the predictions file is gitignored (contains review text),
+- First UI done (`uv run uvicorn cfi.app:app --reload`): JSON API plus three server-rendered pages,
+  overview (`/`), reviews with evidence highlighting (`/reviews`) and model quality (`/quality`, the only
+  page with gold labels; dev scores are run 1). No JavaScript. Page filters ignore empty or unknown values
+  (`choice()`); the JSON API rejects them with 422. Deployment not decided: the predictions file is gitignored (contains review text),
   so a server must receive it separately (commit, upload or Docker image); check the OCLAR license first.
 - Not started: embeddings, RAG / QA.
 
@@ -57,9 +58,9 @@ without a clear need.
 4. ~~Compare one local open-weight model on dev~~ done: Qwen 2.5 7B via Ollama (settings in the shell,
    not `.env`; `OLLAMA_CONTEXT_LENGTH=8192`). Gemini chosen.
 5. ~~Choose the model on dev, label test blind, one final test run~~ done.
-6. **Next: a first UI** (planned: FastAPI + Jinja2 pages over stored predictions for all 256 reviews; overview,
-   review explorer with evidence highlighted, model-quality page), then question answering
-   (full-context baseline first; RAG as a comparison later; `POST /api/ask` in the same app).
+6. ~~First UI~~ done (FastAPI + Jinja2 over stored predictions for all 256 reviews).
+7. **Next: question answering** (full-context baseline first; RAG as a comparison later; `POST /api/ask` in
+   the same app, with a rate limit before any public deployment since each call costs money).
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
 
@@ -98,8 +99,8 @@ Do not score the test split until frozen. Do not put test reviews into prompts a
 uv sync
 uv run python -m cfi.data
 uv run python -m cfi.labeling create|export
-uv run python -m cfi.extract --prompt extract_v2 [--limit N] [--split dev|test] [--run N]
-uv run python -m cfi.evaluate --prompt extract_v2 [--split dev|test] [--run N]
+uv run python -m cfi.extract --prompt extract_v4 [--limit N] [--split dev|test] [--run N]
+uv run python -m cfi.evaluate --prompt extract_v4 [--split dev|test] [--run N]
 uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [--compare-model MODEL]
 uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-price X --output-price Y]
 uv run python -m cfi.predictions          # final predictions file for the UI (all 256 reviews)

@@ -49,5 +49,18 @@ def chart_rows(topics: dict[str, dict]) -> list[dict]:
     return rows
 
 
+def tag_diff(predicted: list[str], gold: list[str]) -> list[dict]:
+    """Model tags vs gold tags, each marked "both", "model_only" (extra) or "label_only" (missed).
+
+    Sorted by topic so the same tag lines up when the model and the label give it opposite signs.
+    """
+    tags = sorted(set(predicted) | set(gold), key=lambda tag: (tag[:-1], tag[-1]))
+    return [
+        {"tag": tag,
+         "status": "both" if tag in predicted and tag in gold else "model_only" if tag in predicted else "label_only"}
+        for tag in tags
+    ]
+
+
 def percent(part: int, total: int) -> int:
     return round(100 * part / total) if total else 0

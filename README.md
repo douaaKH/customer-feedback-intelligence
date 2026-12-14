@@ -12,7 +12,7 @@ Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_
 | Data exploration | Done |
 | Gold labels (hand-labeled, blind) | Done: dev (102 reviews) and test (154 reviews) |
 | LLM sentiment and topic extraction | Done: prompt v4, Gemini chosen over local Qwen 2.5 7B, scored once on test |
-| First UI (dashboard over stored predictions) | Next |
+| Web app: overview, review explorer with highlighted evidence, model quality | Done (FastAPI, server-rendered) |
 | Embeddings and semantic search | Not started |
 | Question answering with cited reviews | Not started |
 
@@ -100,11 +100,28 @@ cp .env.example .env    # then set LLM_API_KEY (and optionally another provider/
 uv run python -m cfi.data                              # filter the business into data/interim/
 uv run python -m cfi.labeling create                   # create the labeling sheet (eval/*_labeling.xlsx)
 uv run python -m cfi.labeling export                   # validate labels, write eval/*_gold.csv
-uv run python -m cfi.extract --prompt extract_v2       # run the LLM on the dev split
-uv run python -m cfi.evaluate --prompt extract_v2      # score against gold, save eval/results/
+uv run python -m cfi.extract --prompt extract_v4       # run the LLM (final prompt) on the dev split
+uv run python -m cfi.evaluate --prompt extract_v4      # score against gold, save eval/results/
 ```
 
 `extract` and `evaluate` take `--split dev|test`; `extract` takes `--limit N` for a smoke test.
+
+## Web app
+
+```
+uv run python -m cfi.predictions          # final predictions (dev + test) → data/processed/
+uv run uvicorn cfi.app:app --reload       # then open http://localhost:8000
+uv run pytest                             # tests
+```
+
+Three pages, rendered on the server from the stored predictions (the app never calls the LLM):
+
+- **Overview**: sentiment split, praise and complaints per topic, top complaints quoted from reviews.
+- **Reviews**: filter by sentiment, topic, praise or complaint, and text; the model's evidence is
+  highlighted in each review (green praise, red complaint).
+- **Model quality**: dev and test scores against the hand labels, and every review where they disagree.
+
+The same data is available as JSON under `/api/...`; `/docs` lists the endpoints.
 
 ## Layout
 

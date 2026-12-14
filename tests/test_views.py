@@ -1,6 +1,6 @@
 """Tests for views.py: highlighting pieces and chart widths."""
 
-from cfi.views import chart_rows, percent, segments
+from cfi.views import chart_rows, percent, segments, tag_diff
 
 TEXT = "اكل طيب بس المكان مزدحم"
 
@@ -52,6 +52,16 @@ def test_chart_rows_sorted_with_widths():
     assert [r["topic"] for r in rows] == ["food", "place"]  # most mentioned first, unused dropped
     assert rows[0]["positive_width"] == 100  # the largest count fills its side
     assert rows[1]["negative_width"] == 50
+
+
+def test_tag_diff_marks_extra_and_missed_tags():
+    result = tag_diff(["food+", "place+"], ["food+", "price+", "place-"])
+    assert result == [
+        {"tag": "food+", "status": "both"},
+        {"tag": "place+", "status": "model_only"},   # same topic, opposite signs, side by side
+        {"tag": "place-", "status": "label_only"},
+        {"tag": "price+", "status": "label_only"},
+    ]
 
 
 def test_percent():
