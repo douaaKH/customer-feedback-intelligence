@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Customer Feedback Intelligence</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/">Customer Feedback Intelligence <span class="muted">· {{ data.business }}</span></a>
+      <nav>
+        {% set pages = [("/", "Overview", "overview"), ("/reviews", "Reviews", "reviews"), ("/quality", "Model quality", "quality")] %}
+        {% for href, label, key in pages %}
+          <a href="{{ href }}" class="{{ 'active' if active == key }}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap muted">
+    Predictions by {{ data.model }} with prompt {{ data.prompt }}, on OCLAR Lebanese Arabic reviews.
+    Every highlighted quote is copied word for word from the review.
+  </footer>
+</body>
+</html>

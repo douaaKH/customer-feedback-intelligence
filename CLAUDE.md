@@ -17,7 +17,7 @@ without a clear need.
 
 - Scope: **Barbar only** (256 reviews). Expand later via `CFI_BUSINESS`.
 - Dev gold labels: done (102). Test labels: done blind (154; only 5 neutral, so report test
-  per-class scores alongside macro-F1). No model has been run on test yet.
+  per-class scores alongside macro-F1). Scored once with the final system (see below).
 - Extraction prompts: `extract_v1` (baseline, 1 run), `extract_v2`-`extract_v4` (scored, 3 runs each).
   **`extract_v4` is the final, frozen prompt.** No further prompt iteration on dev.
 - Model: `gemini-3.5-flash-lite` via OpenAI-compatible client (`src/cfi/llm.py`).
@@ -43,7 +43,10 @@ without a clear need.
   only 5 neutral), topic F1 0.96, 0 evidence problems. Extraction stage is closed: do not re-run or
   re-score test, and no gold or prompt changes. 1399, 1570 and 1640 gold labels were reviewed and kept.
   The model can repeat a tag (`food+;food+`): deduplicate in later stages.
-- Not started: UI, embeddings, RAG / QA.
+- UI in progress: predictions file, `store.py` and the FastAPI backend (`api.py`) done with tests;
+  frontend pages next. Deployment not decided: the predictions file is gitignored (contains review text),
+  so a server must receive it separately (commit, upload or Docker image); check the OCLAR license first.
+- Not started: embeddings, RAG / QA.
 
 ## Next steps (agreed order)
 
@@ -98,6 +101,9 @@ uv run python -m cfi.extract --prompt extract_v2 [--limit N] [--split dev|test] 
 uv run python -m cfi.evaluate --prompt extract_v2 [--split dev|test] [--run N]
 uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [--compare-model MODEL]
 uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-price X --output-price Y]
+uv run python -m cfi.predictions          # final predictions file for the UI (all 256 reviews)
+uv run uvicorn cfi.api:app --reload       # backend at http://localhost:8000 (/docs to explore)
+uv run pytest
 ```
 
 ## Key files
@@ -114,5 +120,11 @@ uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-pri
 | `src/cfi/evaluate.py` | Scoring, evidence levels, bootstrap CIs |
 | `src/cfi/variation.py` | Run-to-run spread, flipping and always-wrong reviews; `--compare` / `--compare-model` review by review |
 | `src/cfi/cost.py` | Tokens, latency and cost estimate per review (prices as arguments) |
+| `src/cfi/predictions.py` | Final system's run 1 (dev + test) → `data/processed/{business}_predictions.json` with evidence spans and gold; the UI reads only this |
+| `src/cfi/store.py` | Backend logic (no web code): filter reviews, summary counts, quality metrics and disagreements; gold only in `quality()` |
+| `src/cfi/api.py` | FastAPI backend: `/api/summary`, `/api/reviews` (filters: sentiment, topic + polarity, split, q), `/api/reviews/{id}`, `/api/quality`; thin layer over store.py |
+| `src/cfi/views.py` | Page shaping only: `segments()` cuts a review into highlighted pieces, chart bar widths, percentages |
+| `src/cfi/web/` | `templates/` (Jinja2, rendered on the server; `base.html` + one per page) and `static/` (CSS, the only public folder). No JavaScript |
+| `tests/` | pytest; `conftest.py` holds 3 hand-made reviews shared by the store and API tests |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |
 | `src/cfi/config.py` | Paths and env settings |

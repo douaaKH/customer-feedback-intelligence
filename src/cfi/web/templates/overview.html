@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set active = "overview" %}
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<h1>What customers say about {{ data.business }}</h1>
+
+<section class="tiles">
+  <div class="tile"><span class="big">{{ summary.total }}</span>reviews</div>
+  {% for s in ["positive", "negative", "neutral"] %}
+    <a class="tile {{ s }}" href="/reviews?sentiment={{ s }}">
+      <span class="big">{{ percent[s] }}%</span>{{ s }} <span class="muted">({{ summary.sentiment[s] }})</span>
+    </a>
+  {% endfor %}
+</section>
+
+<section>
+  <h2>What customers talk about</h2>
+  <p class="muted">Number of reviews that criticize or praise each topic. Click a bar to read them.</p>
+  <div class="chart">
+    <div class="chart-row chart-head">
+      <span></span><span class="negative-text">complaints</span><span class="positive-text">praise</span>
+    </div>
+    {% for row in chart %}
+      <div class="chart-row">
+        <span class="chart-label">{{ row.topic }}</span>
+        <a class="bar-side left" href="/reviews?topic={{ row.topic }}&polarity=negative"
+           title="{{ row.negative }} reviews criticize {{ row.topic }}">
+          <span class="count">{{ row.negative }}</span>
+          <span class="bar negative" style="width: {{ row.negative_width }}%"></span>
+        </a>
+        <a class="bar-side right" href="/reviews?topic={{ row.topic }}&polarity=positive"
+           title="{{ row.positive }} reviews praise {{ row.topic }}">
+          <span class="bar positive" style="width: {{ row.positive_width }}%"></span>
+          <span class="count">{{ row.positive }}</span>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>Top complaints, in customers' words</h2>
+  {% for item in complaints %}
+    <div class="complaint">
+      <span class="chart-label">{{ item.topic }}</span>
+      <span class="quotes">
+        {% for quote in item.quotes %}<bdi dir="rtl" class="quote negative-bg">{{ quote }}</bdi>{% endfor %}
+      </span>
+      <a href="/reviews?topic={{ item.topic }}&polarity=negative">see all {{ item.count }} →</a>
+    </div>
+  {% else %}
+    <p class="muted">No complaints found.</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -5,15 +5,19 @@ description = "Customer feedback intelligence on Lebanese Arabic reviews (OCLAR)
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.168.0",
+    "jinja2>=3.1.6",
     "openai>=3.62.2",
     "openpyxl>=3.1.5",
     "pandas>=2.2",
     "python-dotenv>=1.0",
     "scikit-learn>=1.9.1",
+    "uvicorn>=0.56.0",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "ipykernel>=6.29",
     "pytest>=8.0",
     "ruff>=0.6",
