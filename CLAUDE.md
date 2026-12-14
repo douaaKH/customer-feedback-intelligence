@@ -48,7 +48,8 @@ without a clear need.
   page with gold labels; dev scores are run 1). No JavaScript. Page filters ignore empty or unknown values
   (`choice()`); the JSON API rejects them with 422. Deployment not decided: the predictions file is gitignored (contains review text),
   so a server must receive it separately (commit, upload or Docker image); check the OCLAR license first.
-- Not started: embeddings, RAG / QA.
+- Not started: embeddings, RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
+  `docs/images/` (headless Edge, 2x). Project paused 2026-12-14 while the owner applies for jobs.
 
 ## Next steps (agreed order)
 
@@ -59,8 +60,14 @@ without a clear need.
    not `.env`; `OLLAMA_CONTEXT_LENGTH=8192`). Gemini chosen.
 5. ~~Choose the model on dev, label test blind, one final test run~~ done.
 6. ~~First UI~~ done (FastAPI + Jinja2 over stored predictions for all 256 reviews).
-7. **Next: question answering** (full-context baseline first; RAG as a comparison later; `POST /api/ask` in
-   the same app, with a rate limit before any public deployment since each call costs money).
+7. **Next: semantic search alone** (owner learns embeddings first). Explain embeddings first. Write a retrieval
+   eval set before code: ~16 base queries x English, Arabic and Arabizi, dev/test, some with no relevant review
+   (similarity threshold), relevance judged on pooled candidates. Compare keyword search vs one API and one
+   local embedding model (whole review vs evidence pieces); recall@10, precision@10, MRR, per language.
+   Vectors in a numpy file, no vector DB. The relevant-review IDs carry over to the QA eval set.
+8. **Then question answering**: full-context baseline, then tool use (function calling, no framework) over
+   store.py (summary counts, reviews by tag, search) as the main system; `POST /api/ask` with a rate limit
+   before any public deployment since each call costs money.
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
 

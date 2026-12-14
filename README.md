@@ -1,9 +1,15 @@
 # Customer Feedback Intelligence
 
 AI-powered analysis of Lebanese Arabic customer reviews: LLM-based sentiment and topic
-extraction, semantic search, and question answering grounded in the original reviews.
+extraction with verbatim evidence, evaluated against hand labels on a blind test split, and served
+in a small web app. Next: semantic search and question answering grounded in the original reviews.
 
 Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_BUSINESS`.
+
+![Reviews page: service complaints, with the model's evidence highlighted in each review](docs/images/reviews.png)
+
+*Reviews filtered to service complaints. Highlighted words are the evidence quoted by the model
+(green praise, red complaint), each checked to appear word for word in the review.*
 
 ## Status
 
@@ -13,8 +19,8 @@ Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_
 | Gold labels (hand-labeled, blind) | Done: dev (102 reviews) and test (154 reviews) |
 | LLM sentiment and topic extraction | Done: prompt v4, Gemini chosen over local Qwen 2.5 7B, scored once on test |
 | Web app: overview, review explorer with highlighted evidence, model quality | Done (FastAPI, server-rendered) |
-| Embeddings and semantic search | Not started |
-| Question answering with cited reviews | Not started |
+| Embeddings and semantic search | Next (planning): English, Arabic and Arabizi queries, with its own retrieval evaluation |
+| Question answering with cited reviews | Planned: full-context baseline, then tool use over the extraction results |
 
 Full reasoning, results, and error analysis for every iteration: [docs/experiments.md](docs/experiments.md).
 
@@ -79,6 +85,9 @@ neutral precision. Accuracy holds at 0.96.
 > Omari, M., Al-Hajj, M., Hammami, N., & Sabra, A. (2019). Opinion Corpus for Lebanese Arabic
 > Reviews (OCLAR) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5SP66
 
+Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The raw data is not
+modified; short review excerpts appear in prompts, docs and screenshots.
+
 The dataset is not committed. Download it and place the CSV, unmodified, at:
 
 ```
@@ -123,13 +132,17 @@ Three pages, rendered on the server from the stored predictions (the app never c
 
 The same data is available as JSON under `/api/...`; `/docs` lists the endpoints.
 
+| Overview | Model quality |
+|---|---|
+| ![Overview page: sentiment split, praise and complaints per topic, top complaints](docs/images/overview.png) | ![Model quality page: dev and test scores with bootstrap intervals, per-class scores](docs/images/quality.png) |
+
 ## Layout
 
 ```
 data/raw/         original dataset, never modified (gitignored)
 data/interim/     cleaned / filtered data (gitignored)
 data/processed/   cached LLM responses, extraction outputs, error lists (gitignored)
-docs/             experiment log
+docs/             experiment log, screenshots (docs/images/)
 eval/             labeling guidelines, gold labels, results per experiment (versioned)
 prompts/          versioned prompt templates
 notebooks/        exploration
