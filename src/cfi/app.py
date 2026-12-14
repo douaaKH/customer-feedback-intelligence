@@ -13,7 +13,7 @@ Two kinds of answers:
 """
 
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
@@ -31,6 +31,17 @@ Polarity = Literal["positive", "negative"]
 Split = Literal["dev", "test"]
 
 SIGNS = {"positive": "+", "negative": "-"}
+
+
+def topic_tag(topic: str | None, polarity: str | None) -> str | None:
+    """("price", "negative") → "price-"; a topic alone stays "price" (praise or complaint)."""
+    return f"{topic}{SIGNS[polarity]}" if topic and polarity else topic
+
+
+def choice(value: str | None, allowed) -> str | None:
+    """A page filter: the value if allowed, else None ("all"). Forms send "" for "all", and a page
+    should ignore an odd value in the address rather than show an error."""
+    return value if value in get_args(allowed) else None
 
 
 def create_app(data: dict | None = None) -> FastAPI:
@@ -69,8 +80,8 @@ def create_app(data: dict | None = None) -> FastAPI:
         """Reviews matching every filter given (model output only, no gold labels)."""
         if polarity and not topic:
             raise HTTPException(status_code=422, detail="polarity needs a topic")
-        tag = f"{topic}{SIGNS[polarity]}" if topic and polarity else topic
-        found = store.filter_reviews(get_data()["reviews"], sentiment=sentiment, topic=tag, split=split, q=q)
+        found = store.filter_reviews(get_data()["reviews"], sentiment=sentiment,
+                                     topic=topic_tag(topic, polarity), split=split, q=q)
         return {"count": len(found), "reviews": [store.public(r) for r in found]}
 
     @app.get("/api/reviews/{review_id}")
@@ -100,6 +111,37 @@ def create_app(data: dict | None = None) -> FastAPI:
             "percent": {s: views.percent(n, total) for s, n in summary["sentiment"].items()},
             "chart": views.chart_rows(summary["topics"]),
             "complaints": store.top_quotes(data["reviews"], "negative"),
+        })
+
+    @app.get("/reviews", response_class=HTMLResponse, include_in_schema=False)
+    def reviews_page(
+        request: Request,
+        sentiment: str | None = None,
+        topic: str | None = None,
+        polarity: str | None = None,
+        split: str | None = None,
+        q: str | None = None,
+    ):
+        data = get_data()
+        filters = {
+            "sentiment": choice(sentiment, Sentiment),
+            "topic": choice(topic, Topic),
+            "split": choice(split, Split),
+            "q": (q or "").strip() or None,
+        }
+        filters["polarity"] = choice(polarity, Polarity) if filters["topic"] else None
+        found = store.filter_reviews(
+            data["reviews"], sentiment=filters["sentiment"], split=filters["split"], q=filters["q"],
+            topic=topic_tag(filters["topic"], filters["polarity"]),
+        )
+        items = [{"review": store.public(r), "pieces": views.segments(r["text"], r["prediction"]["aspects"])}
+                 for r in found]
+        return templates.TemplateResponse(request, "reviews.html", {
+            "data": data,
+            "filters": filters,
+            "items": items,
+            "options": {"sentiment": get_args(Sentiment), "topic": get_args(Topic),
+                        "polarity": get_args(Polarity), "split": get_args(Split)},
         })
 
     return app

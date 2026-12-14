@@ -74,6 +74,34 @@ def test_overview_page(client):
     assert "/reviews?topic=price&polarity=negative" in page  # link to the filtered reviews
 
 
+def test_reviews_page_lists_everything(client):
+    response = client.get("/reviews")
+    assert response.status_code == 200
+    assert "3 reviews" in response.text
+
+
+def test_reviews_page_filters(client):
+    page = client.get("/reviews?topic=price&polarity=negative").text
+    assert "1 review<" in page
+    assert '<option value="price" selected' in page  # the form remembers the choice
+
+
+def test_reviews_page_treats_empty_and_odd_values_as_all(client):
+    # an empty form field means "all"; an unknown value is ignored instead of giving an error
+    assert "3 reviews" in client.get("/reviews?sentiment=&topic=&split=&q=").text
+    assert "3 reviews" in client.get("/reviews?sentiment=happy&polarity=negative").text
+
+
+def test_reviews_page_highlights_evidence(client):
+    page = client.get("/reviews?sentiment=negative").text
+    assert '<mark class="negative-bg">غالي كتير</mark>' in page
+    assert '<mark class="negative-bg">الوجبة باردة</mark>' in page
+
+
+def test_reviews_page_search(client):
+    assert "1 review<" in client.get("/reviews", params={"q": "وجبه"}).text
+
+
 def test_stylesheet_is_public(client):
     assert client.get("/static/style.css").status_code == 200
 

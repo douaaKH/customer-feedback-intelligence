@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% set active = "reviews" %}
+{% block title %}Reviews{% endblock %}
+
+{% macro select(name, label, values, all_label="all", names={}) %}
+  <label>{{ label }}
+    <select name="{{ name }}">
+      <option value="">{{ all_label }}</option>
+      {% for v in values %}
+        <option value="{{ v }}" {{ "selected" if filters[name] == v }}>{{ names.get(v, v) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+{% endmacro %}
+
+{% block content %}
+<h1>Reviews</h1>
+
+{# A normal form: "Filter" reloads the page with the choices in the address, e.g. /reviews?topic=place #}
+<form class="filters" method="get" action="/reviews">
+  {{ select("sentiment", "Sentiment", options.sentiment) }}
+  {{ select("topic", "Topic", options.topic) }}
+  {{ select("polarity", "Praise or complaint", options.polarity, "both",
+            {"positive": "praise", "negative": "complaint"}) }}
+  {{ select("split", "Split", options.split) }}
+  <label>Search
+    <input type="search" name="q" value="{{ filters.q or '' }}" dir="auto" placeholder="word in the review">
+  </label>
+  <button type="submit">Filter</button>
+  <a href="/reviews" class="muted">clear</a>
+</form>
+
+<p class="result-count">
+  <strong>{{ items | length }} review{{ "" if items | length == 1 else "s" }}</strong>
+  <span class="legend">
+    <mark class="positive-bg">praise</mark> <mark class="negative-bg">complaint</mark>
+    <mark class="mixed-bg">both</mark> highlighted words are the model's evidence
+  </span>
+</p>
+
+{% for item in items %}
+  {% set r = item.review %}
+  {% set p = r.prediction %}
+  <article class="review-card">
+    <div class="review-meta">
+      <span class="muted">#{{ r.review_id }} · {{ r.split }} · <span title="star rating">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</span></span>
+      {% if p.sentiment %}<span class="badge {{ p.sentiment }}">{{ p.sentiment }}</span>{% endif %}
+    </div>
+    <p class="review-text" dir="rtl" lang="ar">
+      {%- for piece in item.pieces -%}
+        {%- if piece.sentiment -%}<mark class="{{ piece.sentiment }}-bg">{{ piece.text }}</mark>
+        {%- else -%}{{ piece.text }}{%- endif -%}
+      {%- endfor -%}
+    </p>
+    <div class="chips">
+      {% for tag in p.topics %}
+        {% set positive = tag.endswith("+") %}
+        <a class="chip {{ 'positive' if positive else 'negative' }}"
+           href="/reviews?topic={{ tag[:-1] }}&polarity={{ 'positive' if positive else 'negative' }}">
+          {{ tag[:-1] }} {{ "+" if positive else "−" }}</a>
+      {% else %}
+        <span class="muted small">no specific topic</span>
+      {% endfor %}
+    </div>
+  </article>
+{% else %}
+  <p class="muted">No review matches these filters.</p>
+{% endfor %}
+{% endblock %}

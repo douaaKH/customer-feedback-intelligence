@@ -70,6 +70,33 @@ nav a.active { color: var(--text); font-weight: 600; }
 .mixed-bg { background: var(--mixed-bg); }
 .complaint a { font-size: 0.9rem; color: var(--muted); }
 
+/* Reviews page */
+.small { font-size: 0.85rem; }
+.filters {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem;
+  background: white; border: 1px solid var(--border); border-radius: 8px; padding: 1rem;
+}
+.filters label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); gap: 0.2rem; }
+.filters select, .filters input, .filters button { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; }
+.filters button { background: var(--text); color: white; cursor: pointer; }
+.filters a { align-self: center; }
+.result-count { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.5rem; }
+.legend { font-size: 0.85rem; color: var(--muted); }
+mark { color: inherit; padding: 0 0.15rem; border-radius: 3px; }
+
+.review-card { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem; margin-bottom: 0.75rem; }
+.review-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+.review-text { font-size: 1.1rem; line-height: 1.9; margin: 0.5rem 0; text-align: right; }
+.badge { padding: 0.1rem 0.6rem; border-radius: 999px; font-weight: 600; font-size: 0.8rem; }
+.badge.positive { background: var(--positive-bg); color: var(--positive); }
+.badge.negative { background: var(--negative-bg); color: var(--negative); }
+.badge.neutral { background: #eceff1; color: var(--neutral); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { font-size: 0.85rem; padding: 0.05rem 0.55rem; border-radius: 999px; text-decoration: none; border: 1px solid; }
+.chip.positive { color: var(--positive); border-color: var(--positive); }
+.chip.negative { color: var(--negative); border-color: var(--negative); }
+.chip:hover { background: #f3f4f6; }
+
 @media (max-width: 640px) {
   .tiles { grid-template-columns: repeat(2, 1fr); }
   .complaint { grid-template-columns: 1fr; }

@@ -43,8 +43,9 @@ without a clear need.
   only 5 neutral), topic F1 0.96, 0 evidence problems. Extraction stage is closed: do not re-run or
   re-score test, and no gold or prompt changes. 1399, 1570 and 1640 gold labels were reviewed and kept.
   The model can repeat a tag (`food+;food+`): deduplicate in later stages.
-- UI in progress: predictions file, `store.py` and the FastAPI app (`app.py`: JSON API + overview page) done with tests;
-  frontend pages next. Deployment not decided: the predictions file is gitignored (contains review text),
+- UI in progress: predictions file, `store.py` and the FastAPI app (`app.py`: JSON API, overview and reviews
+  pages) done with tests; model-quality page next. Page filters ignore empty or unknown values (`choice()`);
+  the JSON API rejects them with 422. Deployment not decided: the predictions file is gitignored (contains review text),
   so a server must receive it separately (commit, upload or Docker image); check the OCLAR license first.
 - Not started: embeddings, RAG / QA.
 
