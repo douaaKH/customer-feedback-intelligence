@@ -1,6 +1,6 @@
-"""The web backend: connects addresses such as /api/summary to the functions in store.py.
+"""The web app: connects every address (pages and /api/... data) to the functions in store.py.
 
-Run it with:   uv run uvicorn cfi.api:app --reload
+Run it with:   uv run uvicorn cfi.app:app --reload
 Then open:     http://localhost:8000/docs   (interactive list of every address, made by FastAPI)
 
 This file only receives requests, checks their filters, and returns what store.py answers. All the

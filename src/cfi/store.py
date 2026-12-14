@@ -1,6 +1,6 @@
 """Answers questions about the predictions file: filter reviews, count topics, report model quality.
 
-Plain Python with no web code. `api.py` calls these functions to answer requests, and the tests call
+Plain Python with no web code. `app.py` calls these functions to answer requests, and the tests call
 them directly. Every function takes the list of reviews as an argument instead of reading a global, so a
 test can pass a small hand-made list.
 

@@ -43,7 +43,7 @@ without a clear need.
   only 5 neutral), topic F1 0.96, 0 evidence problems. Extraction stage is closed: do not re-run or
   re-score test, and no gold or prompt changes. 1399, 1570 and 1640 gold labels were reviewed and kept.
   The model can repeat a tag (`food+;food+`): deduplicate in later stages.
-- UI in progress: predictions file, `store.py` and the FastAPI backend (`api.py`) done with tests;
+- UI in progress: predictions file, `store.py` and the FastAPI app (`app.py`: JSON API + overview page) done with tests;
   frontend pages next. Deployment not decided: the predictions file is gitignored (contains review text),
   so a server must receive it separately (commit, upload or Docker image); check the OCLAR license first.
 - Not started: embeddings, RAG / QA.
@@ -102,7 +102,7 @@ uv run python -m cfi.evaluate --prompt extract_v2 [--split dev|test] [--run N]
 uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [--compare-model MODEL]
 uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-price X --output-price Y]
 uv run python -m cfi.predictions          # final predictions file for the UI (all 256 reviews)
-uv run uvicorn cfi.api:app --reload       # backend at http://localhost:8000 (/docs to explore)
+uv run uvicorn cfi.app:app --reload       # app at http://localhost:8000 (/docs to explore)
 uv run pytest
 ```
 
@@ -122,7 +122,7 @@ uv run pytest
 | `src/cfi/cost.py` | Tokens, latency and cost estimate per review (prices as arguments) |
 | `src/cfi/predictions.py` | Final system's run 1 (dev + test) → `data/processed/{business}_predictions.json` with evidence spans and gold; the UI reads only this |
 | `src/cfi/store.py` | Backend logic (no web code): filter reviews, summary counts, quality metrics and disagreements; gold only in `quality()` |
-| `src/cfi/api.py` | FastAPI backend: `/api/summary`, `/api/reviews` (filters: sentiment, topic + polarity, split, q), `/api/reviews/{id}`, `/api/quality`; thin layer over store.py |
+| `src/cfi/app.py` | FastAPI app: pages (`/`) and JSON `/api/summary`, `/api/reviews` (filters: sentiment, topic + polarity, split, q), `/api/reviews/{id}`, `/api/quality`; thin layer over store.py |
 | `src/cfi/views.py` | Page shaping only: `segments()` cuts a review into highlighted pieces, chart bar widths, percentages |
 | `src/cfi/web/` | `templates/` (Jinja2, rendered on the server; `base.html` + one per page) and `static/` (CSS, the only public folder). No JavaScript |
 | `tests/` | pytest; `conftest.py` holds 3 hand-made reviews shared by the store and API tests |

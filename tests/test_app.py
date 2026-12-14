@@ -1,4 +1,4 @@
-"""Tests for api.py: send requests to the app the way a browser would, without starting a server.
+"""Tests for app.py: send requests to the app the way a browser would, without starting a server.
 
 `TestClient` talks to the app directly in memory. Each test checks the status code (200 = OK,
 404 = not found, 422 = invalid filter) and the data that comes back.
@@ -7,7 +7,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from cfi.api import create_app
+from cfi.app import create_app
 
 
 @pytest.fixture
