@@ -48,7 +48,11 @@ without a clear need.
   page with gold labels; dev scores are run 1). No JavaScript. Page filters ignore empty or unknown values
   (`choice()`); the JSON API rejects them with 422. Deployment not decided: the predictions file is gitignored (contains review text),
   so a server must receive it separately (commit, upload or Docker image); check the OCLAR license first.
-- Not started: embeddings, RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
+- Search eval set done (2026-12-15): 18 base queries x keyword/question x en/ar/arabizi (`eval/search_queries.csv`),
+  full relevance labels on all 256 reviews by the owner (`eval/barbar_search_gold.csv`, rules in
+  `eval/search_guidelines.md`). q17 alcohol and q18 wifi have no relevant review; q14-q16 have exactly 1.
+  Metrics still to be agreed with the owner before any scoring.
+- Not started: embeddings code, RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
   `docs/images/` (headless Edge, 2x). Project paused 2026-12-14 while the owner applies for jobs.
 
 ## Next steps (agreed order)
@@ -106,6 +110,7 @@ Do not score the test split until frozen. Do not put test reviews into prompts a
 uv sync
 uv run python -m cfi.data
 uv run python -m cfi.labeling create|export
+uv run python -m cfi.search_labeling create|export   # search relevance sheet -> eval/*_search_gold.csv
 uv run python -m cfi.extract --prompt extract_v4 [--limit N] [--split dev|test] [--run N]
 uv run python -m cfi.evaluate --prompt extract_v4 [--split dev|test] [--run N]
 uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [--compare-model MODEL]
@@ -135,5 +140,7 @@ uv run pytest
 | `src/cfi/views.py` | Page shaping only: `segments()` cuts a review into highlighted pieces, chart bar widths, percentages |
 | `src/cfi/web/` | `templates/` (Jinja2, rendered on the server; `base.html` + one per page) and `static/` (CSS, the only public folder). No JavaScript |
 | `tests/` | pytest; `conftest.py` holds 3 hand-made reviews shared by the store and API tests |
+| `eval/search_queries.csv` | Search eval queries: base_id (q01-q18), dev/test, type, style (keyword/question), language (en/ar/arabizi) |
+| `src/cfi/search_labeling.py` | Relevance sheet (all reviews x base queries, hints from gold topics + word scan) and export of (base_id, review_id, unsure) |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |
 | `src/cfi/config.py` | Paths and env settings |
