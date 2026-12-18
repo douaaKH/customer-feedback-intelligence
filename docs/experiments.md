@@ -620,3 +620,58 @@ compared as sets), but later stages should deduplicate.
 - Extraction is complete. Next: a first UI over the stored predictions for all 256 reviews, then question
   answering.
 
+
+## 10. Search evaluation set (design, before any search code)
+
+Goal of the next stage: find the reviews that match a free-text query, in English, Arabic or Arabizi. The
+evaluation set was written and labeled before any search code, so no system shaped it.
+
+### Queries
+
+`eval/search_queries.csv`: 18 base queries, each written in 2 styles (short keyword phrase, full
+question) and 3 languages (English, Arabic as typed in Lebanon, Arabizi): 108 query strings. All versions
+of a base query mean the same thing, so the style and language comparisons are fair.
+
+| Type | Base queries | Purpose |
+|---|---|---|
+| aspect | q01-q06 | broad themes (service, price, place, ...), many relevant reviews |
+| specific | q07, q08, q11, q12, q13 | a dish or a narrower idea |
+| rare | q09, q10, q14-q16 | 1-3 relevant reviews; q10 "vegetarian" tests concept to example |
+| no_answer | q17 alcohol, q18 wifi | no relevant review: tests the "nothing found" threshold |
+
+Queries are split in half (dev: q01, q03, q06, q07, q09, q11, q13, q15, q17; test: the other 9). Every
+choice (model, review text vs pieces, threshold) is made on dev queries; test queries are scored once.
+
+### Relevance labels
+
+- **Full labels, not pooling.** With only 256 reviews, every review was judged against every base query
+  (`cfi.search_labeling`), so a missed review is visible as a recall loss. Pooling (judging only what the
+  systems return) would hide reviews that every system misses.
+- Rules in `eval/search_guidelines.md`: relevant = helps answer the query, in either direction (a
+  complaint about price is relevant to "cheap"); the review must address the query's specific subject
+  (general praise of the food is not relevant to a dish query); `?` for real doubt.
+- Hardest query: q12 (worth visiting as a tourist). Rule added after labeling: relevant only if the review
+  links the restaurant to tourists or to visiting Beirut, Hamra or Lebanon.
+- Labels are by base query (`eval/barbar_search_gold.csv`: base_id, review_id, unsure). Relevant counts
+  range from 1 (q14-q16) to 44 (q02); q17 and q18 have none. Word scans used as labeling hints missed
+  misspellings (delivery and family in 1491 and 1632), found only by reading.
+
+### Metrics (agreed before scoring)
+
+Relevant counts range from 1 to 44, so fixed-k precision and recall are capped by query size (precision@10
+is at most 0.1 with 1 relevant review; recall@10 at most 0.23 with 44).
+
+| Metric | Role |
+|---|---|
+| nDCG@10 | Headline: ranking quality, normalized per query (the BEIR / MTEB standard) |
+| Recall@10 | Share of relevant reviews in the top 10: what a QA model would receive |
+| MRR | Rank of the first relevant review: suits the 1-relevant queries |
+| No-answer check | q17 and q18 only, with the similarity threshold; separate from ranking |
+
+- q17 and q18 are excluded from the ranking metrics (nothing to find).
+- Ranking metrics use no threshold: every query returns its top 10. The "nothing found" threshold is a
+  separate decision, scored afterwards on both sides: q17 and q18 must return nothing, and recall@10 of the
+  answerable queries is reported with the threshold on, since a cut-off can also drop relevant reviews.
+- Reported per style and per language, and scored with `?` counted as relevant and as not relevant.
+- One embedding per review (reviews are short: median 4 words), which is effectively no chunking.
+  Sentence splitting of the few long reviews is an optional later experiment.

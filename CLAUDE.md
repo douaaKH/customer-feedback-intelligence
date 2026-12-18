@@ -51,7 +51,7 @@ without a clear need.
 - Search eval set done (2026-12-15): 18 base queries x keyword/question x en/ar/arabizi (`eval/search_queries.csv`),
   full relevance labels on all 256 reviews by the owner (`eval/barbar_search_gold.csv`, rules in
   `eval/search_guidelines.md`). q17 alcohol and q18 wifi have no relevant review; q14-q16 have exactly 1.
-  Metrics still to be agreed with the owner before any scoring.
+  Metrics agreed (§10).
 - Not started: embeddings code, RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
   `docs/images/` (headless Edge, 2x). Project paused 2026-12-14 while the owner applies for jobs.
 
@@ -64,11 +64,11 @@ without a clear need.
    not `.env`; `OLLAMA_CONTEXT_LENGTH=8192`). Gemini chosen.
 5. ~~Choose the model on dev, label test blind, one final test run~~ done.
 6. ~~First UI~~ done (FastAPI + Jinja2 over stored predictions for all 256 reviews).
-7. **Next: semantic search alone** (owner learns embeddings first). Explain embeddings first. Write a retrieval
-   eval set before code: ~16 base queries x English, Arabic and Arabizi, dev/test, some with no relevant review
-   (similarity threshold), relevance judged on pooled candidates. Compare keyword search vs one API and one
-   local embedding model (whole review vs evidence pieces); recall@10, precision@10, MRR, per language.
-   Vectors in a numpy file, no vector DB. The relevant-review IDs carry over to the QA eval set.
+7. **Next: semantic search alone** (owner learns embeddings first). Eval set done (full labels, not pooling;
+   `docs/experiments.md` §10). Metrics agreed: nDCG@10 (headline), recall@10, MRR, per style and language,
+   `?` counted both ways; q17/q18 only in a separate no-answer threshold check. Compare keyword search (BM25)
+   vs one API and one local embedding model, one embedding per review. Choices on dev queries, test queries
+   scored once. Vectors in a numpy file, no vector DB. The relevant-review IDs carry over to the QA eval set.
 8. **Then question answering**: full-context baseline, then tool use (function calling, no framework) over
    store.py (summary counts, reviews by tag, search) as the main system; `POST /api/ask` with a rate limit
    before any public deployment since each call costs money.
