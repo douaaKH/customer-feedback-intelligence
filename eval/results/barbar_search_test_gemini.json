@@ -1,0 +1,791 @@
+{
+  "system": "gemini",
+  "split": "test",
+  "k": 10,
+  "strict": {
+    "overall": {
+      "ndcg": 0.465,
+      "recall": 0.378,
+      "mrr": 0.572,
+      "n_queries": 48
+    },
+    "by_language": {
+      "ar": {
+        "ndcg": 0.56,
+        "recall": 0.452,
+        "mrr": 0.656,
+        "n_queries": 16
+      },
+      "arabizi": {
+        "ndcg": 0.248,
+        "recall": 0.21,
+        "mrr": 0.344,
+        "n_queries": 16
+      },
+      "en": {
+        "ndcg": 0.585,
+        "recall": 0.473,
+        "mrr": 0.717,
+        "n_queries": 16
+      }
+    },
+    "by_style": {
+      "keyword": {
+        "ndcg": 0.366,
+        "recall": 0.32,
+        "mrr": 0.437,
+        "n_queries": 24
+      },
+      "question": {
+        "ndcg": 0.563,
+        "recall": 0.436,
+        "mrr": 0.708,
+        "n_queries": 24
+      }
+    },
+    "by_language_style": {
+      "ar/keyword": {
+        "ndcg": 0.461,
+        "recall": 0.405,
+        "mrr": 0.5,
+        "n_queries": 8
+      },
+      "ar/question": {
+        "ndcg": 0.66,
+        "recall": 0.499,
+        "mrr": 0.812,
+        "n_queries": 8
+      },
+      "arabizi/keyword": {
+        "ndcg": 0.132,
+        "recall": 0.134,
+        "mrr": 0.188,
+        "n_queries": 8
+      },
+      "arabizi/question": {
+        "ndcg": 0.365,
+        "recall": 0.287,
+        "mrr": 0.5,
+        "n_queries": 8
+      },
+      "en/keyword": {
+        "ndcg": 0.504,
+        "recall": 0.422,
+        "mrr": 0.622,
+        "n_queries": 8
+      },
+      "en/question": {
+        "ndcg": 0.666,
+        "recall": 0.523,
+        "mrr": 0.812,
+        "n_queries": 8
+      }
+    }
+  },
+  "lenient": {
+    "overall": {
+      "ndcg": 0.464,
+      "recall": 0.379,
+      "mrr": 0.572,
+      "n_queries": 48
+    },
+    "by_language": {
+      "ar": {
+        "ndcg": 0.558,
+        "recall": 0.45,
+        "mrr": 0.656,
+        "n_queries": 16
+      },
+      "arabizi": {
+        "ndcg": 0.248,
+        "recall": 0.21,
+        "mrr": 0.344,
+        "n_queries": 16
+      },
+      "en": {
+        "ndcg": 0.584,
+        "recall": 0.476,
+        "mrr": 0.717,
+        "n_queries": 16
+      }
+    },
+    "by_style": {
+      "keyword": {
+        "ndcg": 0.364,
+        "recall": 0.319,
+        "mrr": 0.437,
+        "n_queries": 24
+      },
+      "question": {
+        "ndcg": 0.563,
+        "recall": 0.438,
+        "mrr": 0.708,
+        "n_queries": 24
+      }
+    },
+    "by_language_style": {
+      "ar/keyword": {
+        "ndcg": 0.461,
+        "recall": 0.405,
+        "mrr": 0.5,
+        "n_queries": 8
+      },
+      "ar/question": {
+        "ndcg": 0.655,
+        "recall": 0.495,
+        "mrr": 0.812,
+        "n_queries": 8
+      },
+      "arabizi/keyword": {
+        "ndcg": 0.132,
+        "recall": 0.134,
+        "mrr": 0.188,
+        "n_queries": 8
+      },
+      "arabizi/question": {
+        "ndcg": 0.365,
+        "recall": 0.287,
+        "mrr": 0.5,
+        "n_queries": 8
+      },
+      "en/keyword": {
+        "ndcg": 0.499,
+        "recall": 0.418,
+        "mrr": 0.622,
+        "n_queries": 8
+      },
+      "en/question": {
+        "ndcg": 0.67,
+        "recall": 0.533,
+        "mrr": 0.812,
+        "n_queries": 8
+      }
+    }
+  },
+  "per_query": [
+    {
+      "base_id": "q02",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "en",
+      "query": "expensive",
+      "n_relevant": 44,
+      "ndcg": 1.0,
+      "recall": 0.22727272727272727,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q02",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "ar",
+      "query": "غالي",
+      "n_relevant": 44,
+      "ndcg": 0.8572048559638626,
+      "recall": 0.18181818181818182,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q02",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "8ale",
+      "n_relevant": 44,
+      "ndcg": 0.42838543210841196,
+      "recall": 0.06818181818181818,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q02",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "en",
+      "query": "is it expensive?",
+      "n_relevant": 44,
+      "ndcg": 1.0,
+      "recall": 0.22727272727272727,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q02",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "ar",
+      "query": "الأسعار غالية؟",
+      "n_relevant": 44,
+      "ndcg": 1.0,
+      "recall": 0.22727272727272727,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q02",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "arabizi",
+      "query": "ghalye l2as3ar?",
+      "n_relevant": 44,
+      "ndcg": 0.9305687780632227,
+      "recall": 0.20454545454545456,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q04",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "en",
+      "query": "clean",
+      "n_relevant": 20,
+      "ndcg": 1.0,
+      "recall": 0.5,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q04",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "ar",
+      "query": "نظيف",
+      "n_relevant": 20,
+      "ndcg": 1.0,
+      "recall": 0.5,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q04",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "ndif",
+      "n_relevant": 20,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 28
+    },
+    {
+      "base_id": "q04",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "en",
+      "query": "is the restaurant clean?",
+      "n_relevant": 20,
+      "ndcg": 0.933745776545611,
+      "recall": 0.45,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q04",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "ar",
+      "query": "هل المطعم نظيف؟",
+      "n_relevant": 20,
+      "ndcg": 1.0,
+      "recall": 0.5,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q04",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "arabizi",
+      "query": "ndif l mat3am?",
+      "n_relevant": 20,
+      "ndcg": 0.31204907722178066,
+      "recall": 0.15,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q05",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "en",
+      "query": "slow orders",
+      "n_relevant": 11,
+      "ndcg": 0.5326208815196265,
+      "recall": 0.36363636363636365,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q05",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "ar",
+      "query": "خدمة بطيئة",
+      "n_relevant": 11,
+      "ndcg": 0.2866919347890071,
+      "recall": 0.2727272727272727,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q05",
+      "split": "test",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "l khedme bati2a",
+      "n_relevant": 11,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 11
+    },
+    {
+      "base_id": "q05",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "en",
+      "query": "how long do orders take?",
+      "n_relevant": 11,
+      "ndcg": 0.5637884576902256,
+      "recall": 0.36363636363636365,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q05",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "ar",
+      "query": "قديش بياخد وقت الطلب؟",
+      "n_relevant": 11,
+      "ndcg": 0.6110191504983018,
+      "recall": 0.45454545454545453,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q05",
+      "split": "test",
+      "type": "aspect",
+      "style": "question",
+      "language": "arabizi",
+      "query": "adde byekhod wa2et l talab?",
+      "n_relevant": 11,
+      "ndcg": 0.42520843362602373,
+      "recall": 0.2727272727272727,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q08",
+      "split": "test",
+      "type": "specific",
+      "style": "keyword",
+      "language": "en",
+      "query": "grilled meat",
+      "n_relevant": 7,
+      "ndcg": 0.09162544430476362,
+      "recall": 0.14285714285714285,
+      "mrr": 0.14285714285714285,
+      "first_relevant_rank": 7
+    },
+    {
+      "base_id": "q08",
+      "split": "test",
+      "type": "specific",
+      "style": "keyword",
+      "language": "ar",
+      "query": "مشاوي",
+      "n_relevant": 7,
+      "ndcg": 0.27976433801846934,
+      "recall": 0.2857142857142857,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q08",
+      "split": "test",
+      "type": "specific",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "mashewe",
+      "n_relevant": 7,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 107
+    },
+    {
+      "base_id": "q08",
+      "split": "test",
+      "type": "specific",
+      "style": "question",
+      "language": "en",
+      "query": "are the grills good?",
+      "n_relevant": 7,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 56
+    },
+    {
+      "base_id": "q08",
+      "split": "test",
+      "type": "specific",
+      "style": "question",
+      "language": "ar",
+      "query": "المشاوي طيبة؟",
+      "n_relevant": 7,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 27
+    },
+    {
+      "base_id": "q08",
+      "split": "test",
+      "type": "specific",
+      "style": "question",
+      "language": "arabizi",
+      "query": "l mashewe tayybin?",
+      "n_relevant": 7,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 114
+    },
+    {
+      "base_id": "q10",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "en",
+      "query": "vegetarian",
+      "n_relevant": 3,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 150
+    },
+    {
+      "base_id": "q10",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "ar",
+      "query": "نباتي",
+      "n_relevant": 3,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 202
+    },
+    {
+      "base_id": "q10",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "nabete",
+      "n_relevant": 3,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 209
+    },
+    {
+      "base_id": "q10",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "en",
+      "query": "is there vegetarian food like falafel?",
+      "n_relevant": 3,
+      "ndcg": 0.9217868789962071,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q10",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "ar",
+      "query": "في أكل نباتي متل الفلافل؟",
+      "n_relevant": 3,
+      "ndcg": 0.7653606369886217,
+      "recall": 0.6666666666666666,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q10",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "arabizi",
+      "query": "fi akel nabete metel l falefil?",
+      "n_relevant": 3,
+      "ndcg": 0.617319681505689,
+      "recall": 0.6666666666666666,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q12",
+      "split": "test",
+      "type": "specific",
+      "style": "keyword",
+      "language": "en",
+      "query": "tourists",
+      "n_relevant": 7,
+      "ndcg": 0.27487633291429087,
+      "recall": 0.14285714285714285,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q12",
+      "split": "test",
+      "type": "specific",
+      "style": "keyword",
+      "language": "ar",
+      "query": "سواح",
+      "n_relevant": 7,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 25
+    },
+    {
+      "base_id": "q12",
+      "split": "test",
+      "type": "specific",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "siyye7",
+      "n_relevant": 7,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 159
+    },
+    {
+      "base_id": "q12",
+      "split": "test",
+      "type": "specific",
+      "style": "question",
+      "language": "en",
+      "query": "is it worth visiting as a tourist?",
+      "n_relevant": 7,
+      "ndcg": 0.27487633291429087,
+      "recall": 0.14285714285714285,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q12",
+      "split": "test",
+      "type": "specific",
+      "style": "question",
+      "language": "ar",
+      "query": "بتنصحوا فيه للسواح؟",
+      "n_relevant": 7,
+      "ndcg": 0.27487633291429087,
+      "recall": 0.14285714285714285,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q12",
+      "split": "test",
+      "type": "specific",
+      "style": "question",
+      "language": "arabizi",
+      "query": "btensa7o fi lal sowwe7?",
+      "n_relevant": 7,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 70
+    },
+    {
+      "base_id": "q14",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "en",
+      "query": "parking",
+      "n_relevant": 1,
+      "ndcg": 0.6309297535714575,
+      "recall": 1.0,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q14",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "ar",
+      "query": "موقف سيارات",
+      "n_relevant": 1,
+      "ndcg": 0.6309297535714575,
+      "recall": 1.0,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q14",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "parking",
+      "n_relevant": 1,
+      "ndcg": 0.6309297535714575,
+      "recall": 1.0,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q14",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "en",
+      "query": "is there parking?",
+      "n_relevant": 1,
+      "ndcg": 0.6309297535714575,
+      "recall": 1.0,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q14",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "ar",
+      "query": "في موقف للسيارات؟",
+      "n_relevant": 1,
+      "ndcg": 0.6309297535714575,
+      "recall": 1.0,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q14",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "arabizi",
+      "query": "fi parking?",
+      "n_relevant": 1,
+      "ndcg": 0.6309297535714575,
+      "recall": 1.0,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q16",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "en",
+      "query": "family kids",
+      "n_relevant": 1,
+      "ndcg": 0.5,
+      "recall": 1.0,
+      "mrr": 0.3333333333333333,
+      "first_relevant_rank": 3
+    },
+    {
+      "base_id": "q16",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "ar",
+      "query": "عائلات أولاد",
+      "n_relevant": 1,
+      "ndcg": 0.6309297535714575,
+      "recall": 1.0,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q16",
+      "split": "test",
+      "type": "rare",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "3ayle wled",
+      "n_relevant": 1,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 141
+    },
+    {
+      "base_id": "q16",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "en",
+      "query": "is it good for families with kids?",
+      "n_relevant": 1,
+      "ndcg": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q16",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "ar",
+      "query": "مناسب للعائلات والأولاد؟",
+      "n_relevant": 1,
+      "ndcg": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q16",
+      "split": "test",
+      "type": "rare",
+      "style": "question",
+      "language": "arabizi",
+      "query": "mnih lal 3ayle wl wled?",
+      "n_relevant": 1,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 39
+    }
+  ]
+}

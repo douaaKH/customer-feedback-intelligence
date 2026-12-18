@@ -56,7 +56,10 @@ without a clear need.
   `gemini-embedding-001` 0.65 (chosen)**, hybrid BM25 + Gemini (RRF) 0.61 (not kept: BM25 matches filler words
   in questions). Weak spots: pure Arabizi, location questions, hubness of short reviews. Gemini free tier:
   100 texts/min, each text in a batch counts, so `cfi.embed` paces it at 80/min; its replies have no `index`.
-  Next: threshold (on dev pairs + q17), then test queries once.
+  No threshold (§12: relevant and non-relevant scores overlap; at 0.70, 19/48 answerable dev strings return
+  nothing); "no answer" moves to QA (q17, q18 as test cases). **Test queries scored once (§12): Gemini
+  nDCG@10 0.47, BM25 0.17.** Search stage closed: do not re-score test queries. Weak: pure Arabizi, grills,
+  tourists, vegetarian alone; BM25 beats Gemini on exact rare Arabic words (grills, parking).
 - Not started: RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
   `docs/images/` (headless Edge, 2x). Project paused 2026-12-14 while the owner applies for jobs.
 
@@ -69,12 +72,12 @@ without a clear need.
    not `.env`; `OLLAMA_CONTEXT_LENGTH=8192`). Gemini chosen.
 5. ~~Choose the model on dev, label test blind, one final test run~~ done.
 6. ~~First UI~~ done (FastAPI + Jinja2 over stored predictions for all 256 reviews).
-7. **Next: semantic search alone** (owner learns embeddings first). Eval set done (full labels, not pooling;
+7. ~~Semantic search~~ done (§10-§12). Was: **semantic search alone** (owner learns embeddings first). Eval set done (full labels, not pooling;
    `docs/experiments.md` §10). Metrics agreed: nDCG@10 (headline), recall@10, MRR, per style and language,
    `?` counted both ways; q17/q18 only in a separate no-answer threshold check. Compare keyword search (BM25)
    vs one API and one local embedding model, one embedding per review. Choices on dev queries, test queries
    scored once. Vectors in a numpy file, no vector DB. The relevant-review IDs carry over to the QA eval set.
-8. **Then question answering**: full-context baseline, then tool use (function calling, no framework) over
+8. **Next: question answering**: full-context baseline, then tool use (function calling, no framework) over
    store.py (summary counts, reviews by tag, search) as the main system; `POST /api/ask` with a rate limit
    before any public deployment since each call costs money.
 

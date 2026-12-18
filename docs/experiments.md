@@ -757,3 +757,95 @@ a ceiling: with 22 relevant reviews (q01), a perfect top 10 reaches 0.45.
   about 0.63-0.75), so a single "nothing found" threshold is expected to be weak. Next: the threshold
   step, then one run on the test queries.
 - Possible later experiment: query rewriting (an LLM turns Arabizi into Arabic script before search).
+
+## 12. Threshold decision and final test results (Gemini search)
+
+### No "nothing found" threshold
+
+Dev data (Gemini, 48 answerable query strings x 256 reviews = 12,288 scored pairs, 666 of them relevant)
+shows that relevant and non-relevant reviews get similar scores:
+
+| Score range | Relevant pairs | Non-relevant pairs |
+|---|---|---|
+| below 0.50 | 4 | 154 |
+| 0.50 - 0.55 | 44 | 2,402 |
+| 0.55 - 0.60 | 179 | 5,661 |
+| 0.60 - 0.65 | 162 | 2,868 |
+| 0.65 - 0.70 | 121 | 468 |
+| 0.70 - 0.75 | 90 | 64 |
+| 0.75 and above | 66 | 5 |
+
+The q17 alcohol strings reach a best score of up to 0.68 (for example "bira" matched a review with a
+misspelling of Barbar), while some answerable queries peak at 0.63. Effect of a cut-off on dev:
+
+| Cut-off | Alcohol strings returning nothing | Answerable strings wrongly returning nothing | Recall@10 |
+|---|---|---|---|
+| none | 0 / 6 | 0 / 48 | 0.42 |
+| 0.60 | 1 / 6 | 0 / 48 | 0.42 |
+| 0.65 | 3 / 6 | 4 / 48 | 0.36 |
+| 0.70 | 6 / 6 | 19 / 48 | 0.21 |
+
+**Decision: no threshold.** Search always returns its top 10, best first. All reviews are about the same
+restaurant, so every review looks somewhat similar to any restaurant query, and a raw similarity score does
+not mean the same thing across queries. Deciding that nothing answers a question moves to the QA stage: the
+LLM reads the retrieved reviews and can say that none mentions alcohol. q17 alcohol and q18 wifi become QA
+test cases. (Usual alternatives, not tried: a reranker model that reads query and review together.)
+
+### Test queries (scored once)
+
+```
+uv run python -m cfi.search_eval --system gemini --split test
+uv run python -m cfi.search_eval --system bm25 --split test     # baseline, no decision depends on it
+```
+
+48 answerable test strings (q18 wifi left out, like q17 on dev).
+
+| nDCG@10 | BM25 test | **Gemini test** | Gemini dev |
+|---|---|---|---|
+| **Overall** | 0.17 | **0.47** | 0.65 |
+| Recall@10 | 0.11 | 0.38 | 0.42 |
+| MRR@10 | 0.25 | 0.57 | 0.84 |
+| Arabic | 0.48 | 0.56 | 0.72 |
+| English | 0.03 | 0.59 | 0.80 |
+| Arabizi | 0.00 | 0.25 | 0.42 |
+| Keyword / question | 0.16 / 0.19 | 0.37 / 0.56 | 0.66 / 0.63 |
+
+`?` counted as relevant changes no figure by more than 0.005.
+
+### Why test is lower than dev
+
+By query type (Gemini nDCG@10):
+
+| Type | Dev | Test |
+|---|---|---|
+| aspect (broad themes) | 0.63 | 0.66 |
+| specific | 0.61 | **0.10** |
+| rare | 0.72 | 0.51 |
+
+- **Broad themes generalize**: price, cleanliness and slow service score as well as dev's themes; "expensive",
+  "clean" and their Arabic questions reach 1.0.
+- **Grills (q08) 0.06**: for "grilled meat" the model returns shawarma and lahm b 3ajin reviews, close in
+  general meaning but not grills under our guidelines; the 7 relevant reviews mention grills once inside a
+  list of dishes (dilution, as on dev).
+- **Tourists (q12) 0.14**: also the hardest query to label; only the review about the tourist season is found.
+- **Vegetarian (q10)**: the word alone scores 0 in all three languages (the model does not link vegetarian to
+  falafel); the questions that name falafel score 0.62 to 0.92.
+- **Parking (q14)**: the right review is at rank 2 in all 6 versions, below a review saying a nice "place to
+  stand" (the Arabic word also used for parking).
+- **Pure Arabizi fails again**: Arabizi keywords score 0.13 (clean, grills, tourists and families all at 0).
+- Dev's specific queries were easier (shawarma is the reviews' own word; delivery has one clear review).
+  With 8 base queries per half, the query mix moves the average a lot; the test figure is the one to report.
+
+**BM25 on test** matches or beats Gemini on Arabic queries where one exact word names the subject: grills
+(0.59 vs 0.28 for the keyword) and parking (1.0 vs 0.63), the same pattern as on dev. Hybrid search was
+rejected on dev and is not re-decided on test; a fixed hybrid (BM25 with stopwords) would need new queries to
+be evaluated fairly.
+
+### Conclusion
+
+- **Final search system: Gemini `gemini-embedding-001`, one embedding per review, top 10, no threshold.**
+  Test nDCG@10 0.47 (BM25 0.17), recall@10 0.38, MRR 0.57.
+- Search stage closed: no re-scoring of test queries.
+- Known weak spots: pure Arabizi (query rewriting), a dish named once in a long review (sentence splitting),
+  a general idea matching a specific example (vegetarian and falafel), and exact rare words (where BM25 wins).
+- Next: question answering, with search as one of the LLM's tools and q17 and q18 as "no answer" cases.
