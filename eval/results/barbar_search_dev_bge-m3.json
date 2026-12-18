@@ -1,0 +1,791 @@
+{
+  "system": "bge-m3",
+  "split": "dev",
+  "k": 10,
+  "strict": {
+    "overall": {
+      "ndcg": 0.389,
+      "recall": 0.198,
+      "mrr": 0.546,
+      "n_queries": 48
+    },
+    "by_language": {
+      "ar": {
+        "ndcg": 0.486,
+        "recall": 0.269,
+        "mrr": 0.695,
+        "n_queries": 16
+      },
+      "arabizi": {
+        "ndcg": 0.199,
+        "recall": 0.093,
+        "mrr": 0.302,
+        "n_queries": 16
+      },
+      "en": {
+        "ndcg": 0.483,
+        "recall": 0.233,
+        "mrr": 0.641,
+        "n_queries": 16
+      }
+    },
+    "by_style": {
+      "keyword": {
+        "ndcg": 0.388,
+        "recall": 0.194,
+        "mrr": 0.526,
+        "n_queries": 24
+      },
+      "question": {
+        "ndcg": 0.391,
+        "recall": 0.203,
+        "mrr": 0.566,
+        "n_queries": 24
+      }
+    },
+    "by_language_style": {
+      "ar/keyword": {
+        "ndcg": 0.46,
+        "recall": 0.248,
+        "mrr": 0.641,
+        "n_queries": 8
+      },
+      "ar/question": {
+        "ndcg": 0.512,
+        "recall": 0.29,
+        "mrr": 0.75,
+        "n_queries": 8
+      },
+      "arabizi/keyword": {
+        "ndcg": 0.251,
+        "recall": 0.12,
+        "mrr": 0.312,
+        "n_queries": 8
+      },
+      "arabizi/question": {
+        "ndcg": 0.148,
+        "recall": 0.067,
+        "mrr": 0.292,
+        "n_queries": 8
+      },
+      "en/keyword": {
+        "ndcg": 0.452,
+        "recall": 0.213,
+        "mrr": 0.625,
+        "n_queries": 8
+      },
+      "en/question": {
+        "ndcg": 0.514,
+        "recall": 0.252,
+        "mrr": 0.656,
+        "n_queries": 8
+      }
+    }
+  },
+  "lenient": {
+    "overall": {
+      "ndcg": 0.389,
+      "recall": 0.194,
+      "mrr": 0.546,
+      "n_queries": 48
+    },
+    "by_language": {
+      "ar": {
+        "ndcg": 0.486,
+        "recall": 0.264,
+        "mrr": 0.695,
+        "n_queries": 16
+      },
+      "arabizi": {
+        "ndcg": 0.199,
+        "recall": 0.093,
+        "mrr": 0.302,
+        "n_queries": 16
+      },
+      "en": {
+        "ndcg": 0.483,
+        "recall": 0.227,
+        "mrr": 0.641,
+        "n_queries": 16
+      }
+    },
+    "by_style": {
+      "keyword": {
+        "ndcg": 0.388,
+        "recall": 0.189,
+        "mrr": 0.526,
+        "n_queries": 24
+      },
+      "question": {
+        "ndcg": 0.391,
+        "recall": 0.199,
+        "mrr": 0.566,
+        "n_queries": 24
+      }
+    },
+    "by_language_style": {
+      "ar/keyword": {
+        "ndcg": 0.46,
+        "recall": 0.242,
+        "mrr": 0.641,
+        "n_queries": 8
+      },
+      "ar/question": {
+        "ndcg": 0.512,
+        "recall": 0.285,
+        "mrr": 0.75,
+        "n_queries": 8
+      },
+      "arabizi/keyword": {
+        "ndcg": 0.251,
+        "recall": 0.119,
+        "mrr": 0.312,
+        "n_queries": 8
+      },
+      "arabizi/question": {
+        "ndcg": 0.148,
+        "recall": 0.066,
+        "mrr": 0.292,
+        "n_queries": 8
+      },
+      "en/keyword": {
+        "ndcg": 0.452,
+        "recall": 0.206,
+        "mrr": 0.625,
+        "n_queries": 8
+      },
+      "en/question": {
+        "ndcg": 0.514,
+        "recall": 0.248,
+        "mrr": 0.656,
+        "n_queries": 8
+      }
+    }
+  },
+  "per_query": [
+    {
+      "base_id": "q01",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "en",
+      "query": "rude staff",
+      "n_relevant": 22,
+      "ndcg": 0.49435723575344825,
+      "recall": 0.18181818181818182,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q01",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "ar",
+      "query": "خدمة سيئة",
+      "n_relevant": 22,
+      "ndcg": 0.7241528458281337,
+      "recall": 0.3181818181818182,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q01",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "service 3atel",
+      "n_relevant": 22,
+      "ndcg": 0.933745776545611,
+      "recall": 0.4090909090909091,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q01",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "en",
+      "query": "how do the staff treat customers?",
+      "n_relevant": 22,
+      "ndcg": 0.9305687780632227,
+      "recall": 0.4090909090909091,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q01",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "ar",
+      "query": "كيف بعاملوا الزباين؟",
+      "n_relevant": 22,
+      "ndcg": 0.6870165078530992,
+      "recall": 0.2727272727272727,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q01",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "arabizi",
+      "query": "kif byet3amalo ma3 l zabeyen?",
+      "n_relevant": 22,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 18
+    },
+    {
+      "base_id": "q03",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "en",
+      "query": "crowded",
+      "n_relevant": 21,
+      "ndcg": 0.7273298443105218,
+      "recall": 0.2857142857142857,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q03",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "ar",
+      "query": "عجقة",
+      "n_relevant": 21,
+      "ndcg": 0.3589542101716347,
+      "recall": 0.09523809523809523,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q03",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "3aj2a",
+      "n_relevant": 21,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 69
+    },
+    {
+      "base_id": "q03",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "en",
+      "query": "is it usually crowded?",
+      "n_relevant": 21,
+      "ndcg": 0.9266360779006398,
+      "recall": 0.42857142857142855,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q03",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "ar",
+      "query": "بتعجق عادةً؟",
+      "n_relevant": 21,
+      "ndcg": 0.5135285497500329,
+      "recall": 0.19047619047619047,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q03",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "arabizi",
+      "query": "bikoun fi 3aj2a 3adatan?",
+      "n_relevant": 21,
+      "ndcg": 0.28952298823485745,
+      "recall": 0.09523809523809523,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q06",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "en",
+      "query": "menu variety",
+      "n_relevant": 20,
+      "ndcg": 0.8701249883466592,
+      "recall": 0.4,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q06",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "ar",
+      "query": "أصناف متنوعة",
+      "n_relevant": 20,
+      "ndcg": 0.8006937664098819,
+      "recall": 0.35,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q06",
+      "split": "dev",
+      "type": "aspect",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "khayarat ktir",
+      "n_relevant": 20,
+      "ndcg": 0.13886244387355454,
+      "recall": 0.05,
+      "mrr": 0.5,
+      "first_relevant_rank": 2
+    },
+    {
+      "base_id": "q06",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "en",
+      "query": "is there a lot of choice on the menu?",
+      "n_relevant": 20,
+      "ndcg": 0.7125523635307982,
+      "recall": 0.3,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q06",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "ar",
+      "query": "في تنوع بالأكل؟",
+      "n_relevant": 20,
+      "ndcg": 0.6601585067762745,
+      "recall": 0.3,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q06",
+      "split": "dev",
+      "type": "aspect",
+      "style": "question",
+      "language": "arabizi",
+      "query": "fi tanawo3 bl menu?",
+      "n_relevant": 20,
+      "ndcg": 0.11004588314904008,
+      "recall": 0.05,
+      "mrr": 0.3333333333333333,
+      "first_relevant_rank": 3
+    },
+    {
+      "base_id": "q07",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "en",
+      "query": "shawarma",
+      "n_relevant": 18,
+      "ndcg": 0.933745776545611,
+      "recall": 0.5,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q07",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "ar",
+      "query": "شاورما",
+      "n_relevant": 18,
+      "ndcg": 1.0,
+      "recall": 0.5555555555555556,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q07",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "shawarma",
+      "n_relevant": 18,
+      "ndcg": 0.933745776545611,
+      "recall": 0.5,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q07",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "en",
+      "query": "how is the shawarma?",
+      "n_relevant": 18,
+      "ndcg": 0.9305687780632227,
+      "recall": 0.5,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q07",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "ar",
+      "query": "كيف الشاورما عندن؟",
+      "n_relevant": 18,
+      "ndcg": 1.0,
+      "recall": 0.5555555555555556,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q07",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "arabizi",
+      "query": "kif l shawarma 3endon?",
+      "n_relevant": 18,
+      "ndcg": 0.7819835854675755,
+      "recall": 0.3888888888888889,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q09",
+      "split": "dev",
+      "type": "rare",
+      "style": "keyword",
+      "language": "en",
+      "query": "juice",
+      "n_relevant": 3,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 74
+    },
+    {
+      "base_id": "q09",
+      "split": "dev",
+      "type": "rare",
+      "style": "keyword",
+      "language": "ar",
+      "query": "عصير",
+      "n_relevant": 3,
+      "ndcg": 0.1480409554829326,
+      "recall": 0.3333333333333333,
+      "mrr": 0.125,
+      "first_relevant_rank": 8
+    },
+    {
+      "base_id": "q09",
+      "split": "dev",
+      "type": "rare",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "3aseer",
+      "n_relevant": 3,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 155
+    },
+    {
+      "base_id": "q09",
+      "split": "dev",
+      "type": "rare",
+      "style": "question",
+      "language": "en",
+      "query": "do they have fresh juices?",
+      "n_relevant": 3,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 17
+    },
+    {
+      "base_id": "q09",
+      "split": "dev",
+      "type": "rare",
+      "style": "question",
+      "language": "ar",
+      "query": "عندن عصير طبيعي؟",
+      "n_relevant": 3,
+      "ndcg": 0.6508205185601091,
+      "recall": 0.6666666666666666,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q09",
+      "split": "dev",
+      "type": "rare",
+      "style": "question",
+      "language": "arabizi",
+      "query": "3endon 3aseer tabi3e?",
+      "n_relevant": 3,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 75
+    },
+    {
+      "base_id": "q11",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "en",
+      "query": "location Hamra",
+      "n_relevant": 11,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 11
+    },
+    {
+      "base_id": "q11",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "ar",
+      "query": "موقع الحمرا",
+      "n_relevant": 11,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 21
+    },
+    {
+      "base_id": "q11",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "location l 7amra",
+      "n_relevant": 11,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 12
+    },
+    {
+      "base_id": "q11",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "en",
+      "query": "where is it located?",
+      "n_relevant": 11,
+      "ndcg": 0.1584091525685025,
+      "recall": 0.18181818181818182,
+      "mrr": 0.25,
+      "first_relevant_rank": 4
+    },
+    {
+      "base_id": "q11",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "ar",
+      "query": "وين صار المطعم؟",
+      "n_relevant": 11,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 27
+    },
+    {
+      "base_id": "q11",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "arabizi",
+      "query": "wen sar l mat3am?",
+      "n_relevant": 11,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 24
+    },
+    {
+      "base_id": "q13",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "en",
+      "query": "traditional Lebanese food",
+      "n_relevant": 15,
+      "ndcg": 0.5919268187287083,
+      "recall": 0.3333333333333333,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q13",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "ar",
+      "query": "أكل شعبي لبناني",
+      "n_relevant": 15,
+      "ndcg": 0.6489315753318465,
+      "recall": 0.3333333333333333,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q13",
+      "split": "dev",
+      "type": "specific",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "akel sha3bi",
+      "n_relevant": 15,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 45
+    },
+    {
+      "base_id": "q13",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "en",
+      "query": "is it authentic Lebanese food?",
+      "n_relevant": 15,
+      "ndcg": 0.4537425745411855,
+      "recall": 0.2,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q13",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "ar",
+      "query": "الأكل لبناني أصيل؟",
+      "n_relevant": 15,
+      "ndcg": 0.5837154733670048,
+      "recall": 0.3333333333333333,
+      "mrr": 1.0,
+      "first_relevant_rank": 1
+    },
+    {
+      "base_id": "q13",
+      "split": "dev",
+      "type": "specific",
+      "style": "question",
+      "language": "arabizi",
+      "query": "l akel lebnene aseel?",
+      "n_relevant": 15,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 109
+    },
+    {
+      "base_id": "q15",
+      "split": "dev",
+      "type": "rare",
+      "style": "keyword",
+      "language": "en",
+      "query": "delivery",
+      "n_relevant": 1,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 153
+    },
+    {
+      "base_id": "q15",
+      "split": "dev",
+      "type": "rare",
+      "style": "keyword",
+      "language": "ar",
+      "query": "توصيل",
+      "n_relevant": 1,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 234
+    },
+    {
+      "base_id": "q15",
+      "split": "dev",
+      "type": "rare",
+      "style": "keyword",
+      "language": "arabizi",
+      "query": "delivery",
+      "n_relevant": 1,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 153
+    },
+    {
+      "base_id": "q15",
+      "split": "dev",
+      "type": "rare",
+      "style": "question",
+      "language": "en",
+      "query": "do they deliver?",
+      "n_relevant": 1,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 203
+    },
+    {
+      "base_id": "q15",
+      "split": "dev",
+      "type": "rare",
+      "style": "question",
+      "language": "ar",
+      "query": "في توصيل؟",
+      "n_relevant": 1,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 244
+    },
+    {
+      "base_id": "q15",
+      "split": "dev",
+      "type": "rare",
+      "style": "question",
+      "language": "arabizi",
+      "query": "fi delivery?",
+      "n_relevant": 1,
+      "ndcg": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "first_relevant_rank": 29
+    }
+  ]
+}

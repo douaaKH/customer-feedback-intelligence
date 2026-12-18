@@ -675,3 +675,85 @@ is at most 0.1 with 1 relevant review; recall@10 at most 0.23 with 44).
 - Reported per style and per language, and scored with `?` counted as relevant and as not relevant.
 - One embedding per review (reviews are short: median 4 words), which is effectively no chunking.
   Sentence splitting of the few long reviews is an optional later experiment.
+
+## 11. Search systems on dev queries: BM25 vs BGE-M3 vs Gemini vs hybrid
+
+```
+uv run python -m cfi.search_eval --system bm25|bge-m3|gemini|hybrid --split dev
+```
+
+Four systems, scored on the 48 dev query strings (8 answerable base queries x 6 versions; q17 is left for
+the threshold step):
+
+- **BM25** (`cfi.search`): keyword baseline on normalized words, article "ال" stripped, no stopword list.
+  Only reviews sharing a word with the query are returned.
+- **BGE-M3** (local, Ollama, 1024 dimensions) and **Gemini** `gemini-embedding-001` (API, free tier,
+  3072 dimensions): one embedding per review, raw text, every review ranked by cosine similarity. No
+  query/document prefix: BGE-M3 needs none, and Gemini's task types are not available through the
+  OpenAI-compatible endpoint, so queries and reviews are embedded the same way.
+- **Hybrid**: BM25 + Gemini merged by Reciprocal Rank Fusion (k = 60, the standard value, not tuned).
+
+Vectors are cached per model by a hash of the text (`data/processed/embeddings_{model}.npz`), so each text is
+embedded once. A dev run embeds 282 distinct texts: 232 distinct reviews (many short reviews repeat, such as
+9 times "جيد") plus 52 distinct queries, minus 2 queries identical to a review.
+
+### Results (nDCG@10, strict; `?` counted as relevant changes no figure by more than 0.005)
+
+| | BM25 | BGE-M3 | **Gemini** | Hybrid |
+|---|---|---|---|---|
+| **Overall nDCG@10** | 0.16 | 0.39 | **0.65** | 0.61 |
+| Recall@10 | 0.08 | 0.20 | **0.42** | 0.40 |
+| MRR@10 | 0.31 | 0.55 | **0.84** | 0.79 |
+| Arabic keyword | 0.56 | 0.46 | 0.74 | **0.82** |
+| Arabic question | 0.28 | 0.51 | **0.70** | 0.49 |
+| English keyword | 0.03 | 0.45 | 0.79 | 0.80 |
+| English question | 0.10 | 0.51 | **0.81** | 0.74 |
+| Arabizi keyword | 0.00 | 0.25 | 0.45 | 0.45 |
+| Arabizi question | 0.00 | 0.15 | 0.39 | 0.39 |
+
+Each cell averages 8 query strings, so differences of about 0.1 within a column can be noise. Recall@10 has
+a ceiling: with 22 relevant reviews (q01), a perfect top 10 reaches 0.45.
+
+### Error analysis (from reading the top results)
+
+- **BM25** fails on English and Arabizi (no shared letters; the few English hits come from words like "is"
+  in the 2 reviews that contain English) and halves on Arabic questions (filler words match nothing or
+  random reviews). It finds only reviews using the query's exact words.
+- **BGE-M3** brings English level with Arabic (0.48 vs 0.49) and questions level with keywords, but:
+  - *Hubness*: very short generic reviews ("جيد جدا", for example) sit near the middle of the vector space
+    and fill the top 10 of queries the model does not understand.
+  - *Dilution*: a subject mentioned once in a long review (juice in a list of dishes, Hamra street in a
+    review about the food) barely moves its vector; q11 location scores 0 in 5 of 6 versions.
+  - *Loanwords*: review 1491 spells delivery in Arabic letters ("ديلفري"); BGE-M3 ranks it 29th to
+    244th for every version of q15.
+- **Gemini** fixes most of this: q15 delivery reaches 1.0 in all 6 versions, juice is found inside the
+  list review, and "3aj2a" (Arabizi for crowded) finds the review saying only "عجقة". Remaining failures:
+  - *Pure Arabizi*: queries without an English word ("3aseer" for juice, "wen sar l mat3am?") still return
+    generic reviews. The Arabizi average is inflated by q07 and q15, whose keyword versions ("shawarma",
+    "delivery") are the same string as the English ones; without them Arabizi is about 0.26 (keyword) and
+    0.19 (question).
+  - *Location questions*: "where is it located?" returns reviews about the place itself (Arabic مكان
+    means both venue and location), while the keyword "location Hamra" works.
+  - Hubness remains whenever a query is not understood.
+- **Hybrid** helps Arabic keywords where one exact word names the subject (bad service +0.24, location
+  Hamra +0.18, juice +0.16) but hurts questions: BM25 matches filler words (Arabic "in" in 21 reviews,
+  English "is" in the 2 English reviews), and RRF rewards a review ranked fairly high by both systems
+  over one ranked first by Gemini alone. The Arabic question for delivery drops from 1.0 to 0 (review
+  1491, first for Gemini, falls to rank 17).
+
+### Decisions
+
+- **Gemini embeddings chosen** for search: best overall and in every language and style, by margins far
+  beyond the noise between cells, and better on 7 of 8 base queries.
+- **Hybrid not kept.** Fixes (stopwords, a BM25 weight, hybrid for keywords only) would be tuned on the same
+  8 dev base queries that showed the problem. Known limit: our BM25 has no stopword list, unlike standard
+  analyzers. The code stays (`--system hybrid`) so the result can be reproduced.
+- **Practical notes**: Gemini's free tier allows 100 embedded texts per minute and counts each text in a
+  batch as one request (the first run failed with 429), so `cfi.embed` paces Gemini at 80 texts per
+  minute; indexing 282 texts takes about 3.5 minutes. Gemini's OpenAI-compatible endpoint returns vectors
+  without `index`, so reply order is used (checked: a query identical to a review scores 1.0 against it).
+  On the free tier, Google may use the texts sent; acceptable here because OCLAR is public.
+- **Scores are squeezed for both models** (Gemini: correct top results about 0.65-0.78, wrong top results
+  about 0.63-0.75), so a single "nothing found" threshold is expected to be weak. Next: the threshold
+  step, then one run on the test queries.
+- Possible later experiment: query rewriting (an LLM turns Arabizi into Arabic script before search).

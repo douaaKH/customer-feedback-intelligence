@@ -52,7 +52,12 @@ without a clear need.
   full relevance labels on all 256 reviews by the owner (`eval/barbar_search_gold.csv`, rules in
   `eval/search_guidelines.md`). q17 alcohol and q18 wifi have no relevant review; q14-q16 have exactly 1.
   Metrics agreed (§10).
-- Not started: embeddings code, RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
+- Search systems compared on dev queries (§11): nDCG@10 BM25 0.16, BGE-M3 (Ollama) 0.39, **Gemini
+  `gemini-embedding-001` 0.65 (chosen)**, hybrid BM25 + Gemini (RRF) 0.61 (not kept: BM25 matches filler words
+  in questions). Weak spots: pure Arabizi, location questions, hubness of short reviews. Gemini free tier:
+  100 texts/min, each text in a batch counts, so `cfi.embed` paces it at 80/min; its replies have no `index`.
+  Next: threshold (on dev pairs + q17), then test queries once.
+- Not started: RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
   `docs/images/` (headless Edge, 2x). Project paused 2026-12-14 while the owner applies for jobs.
 
 ## Next steps (agreed order)
@@ -111,6 +116,7 @@ uv sync
 uv run python -m cfi.data
 uv run python -m cfi.labeling create|export
 uv run python -m cfi.search_labeling create|export   # search relevance sheet -> eval/*_search_gold.csv
+uv run python -m cfi.search_eval --system bm25|bge-m3|gemini|hybrid [--split dev|test]
 uv run python -m cfi.extract --prompt extract_v4 [--limit N] [--split dev|test] [--run N]
 uv run python -m cfi.evaluate --prompt extract_v4 [--split dev|test] [--run N]
 uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [--compare-model MODEL]
@@ -142,5 +148,8 @@ uv run pytest
 | `tests/` | pytest; `conftest.py` holds 3 hand-made reviews shared by the store and API tests |
 | `eval/search_queries.csv` | Search eval queries: base_id (q01-q18), dev/test, type, style (keyword/question), language (en/ar/arabizi) |
 | `src/cfi/search_labeling.py` | Relevance sheet (all reviews x base queries, hints from gold topics + word scan) and export of (base_id, review_id, unsure) |
+| `src/cfi/search.py` | BM25 (keyword baseline), `EmbeddingSearch` (cosine over all reviews), `HybridSearch` (RRF) |
+| `src/cfi/embed.py` | Embedding models via the OpenAI-compatible endpoint (gemini, bge-m3), batches, rate pacing, cache by text hash in `data/processed/embeddings_{model}.npz` |
+| `src/cfi/search_eval.py` | nDCG@10, recall@10, MRR per query, strict and lenient, per language and style → `eval/results/*_search_*.json` |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |
 | `src/cfi/config.py` | Paths and env settings |

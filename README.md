@@ -19,7 +19,7 @@ Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_
 | Gold labels (hand-labeled, blind) | Done: dev (102 reviews) and test (154 reviews) |
 | LLM sentiment and topic extraction | Done: prompt v4, Gemini chosen over local Qwen 2.5 7B, scored once on test |
 | Web app: overview, review explorer with highlighted evidence, model quality | Done (FastAPI, server-rendered) |
-| Embeddings and semantic search | In progress: evaluation set done ([18 base queries](eval/search_queries.csv), each as a keyword and a question in English, Arabic and Arabizi; relevance labeled by hand on all 256 reviews, following [guidelines](eval/search_guidelines.md)); search not built yet |
+| Embeddings and semantic search | In progress: evaluation set done ([18 base queries](eval/search_queries.csv), each as a keyword and a question in English, Arabic and Arabizi; relevance labeled by hand on all 256 reviews, following [guidelines](eval/search_guidelines.md)). On dev queries, Gemini embeddings reach nDCG@10 0.65 vs 0.39 for local BGE-M3 and 0.16 for keyword search (BM25); hybrid BM25 + Gemini was tested and not kept ([details](docs/experiments.md)). Next: "nothing found" threshold, then one test run |
 | Question answering with cited reviews | Planned: full-context baseline, then tool use over the extraction results |
 
 Full reasoning, results, and error analysis for every iteration: [docs/experiments.md](docs/experiments.md).
@@ -110,6 +110,7 @@ uv run python -m cfi.data                              # filter the business int
 uv run python -m cfi.labeling create                   # create the labeling sheet (eval/*_labeling.xlsx)
 uv run python -m cfi.labeling export                   # validate labels, write eval/*_gold.csv
 uv run python -m cfi.search_labeling create|export     # search relevance sheet, write eval/*_search_gold.csv
+uv run python -m cfi.search_eval --system gemini       # score search (bm25|bge-m3|gemini|hybrid) on dev queries
 uv run python -m cfi.extract --prompt extract_v4       # run the LLM (final prompt) on the dev split
 uv run python -m cfi.evaluate --prompt extract_v4      # score against gold, save eval/results/
 ```
@@ -142,7 +143,7 @@ The same data is available as JSON under `/api/...`; `/docs` lists the endpoints
 ```
 data/raw/         original dataset, never modified (gitignored)
 data/interim/     cleaned / filtered data (gitignored)
-data/processed/   cached LLM responses, extraction outputs, error lists (gitignored)
+data/processed/   cached LLM responses and embeddings, extraction outputs, error lists (gitignored)
 docs/             experiment log, screenshots (docs/images/)
 eval/             labeling guidelines, gold labels, search queries and relevance labels, results (versioned)
 prompts/          versioned prompt templates
