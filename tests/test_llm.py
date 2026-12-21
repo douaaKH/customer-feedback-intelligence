@@ -1,0 +1,82 @@
+"""The LLM client's cache, with a fake API client: no network, no key, no real cache file."""
+
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from cfi import config
+from cfi import llm as llm_module
+from cfi.llm import LLM, usage_summary
+
+
+class FakeUsage:
+    def model_dump(self):
+        return {"prompt_tokens": 100, "completion_tokens": 20,
+                "completion_tokens_details": {"reasoning_tokens": 5}}
+
+
+class FakeClient:
+    def __init__(self):
+        self.requests = []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+    def create(self, **request):
+        self.requests.append(request)
+        content = json.dumps({"answer": len(self.requests)})
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=content))], usage=FakeUsage()
+        )
+
+
+@pytest.fixture
+def settings(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "LLM_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setattr(config, "LLM_API_KEY", "test-key")
+    monkeypatch.setattr(config, "LLM_MODEL", "test-model")
+    monkeypatch.setattr(config, "LLM_RPM", 0)
+    monkeypatch.setattr(config, "LLM_REASONING_EFFORT", None)
+    monkeypatch.setattr(llm_module, "CACHE_PATH", tmp_path / "llm_cache.jsonl")
+
+
+def make_llm():
+    llm = LLM()
+    llm.client = FakeClient()
+    return llm
+
+
+def test_same_request_is_answered_from_the_cache(settings):
+    llm = make_llm()
+    assert llm.complete_json("system", "review") == {"answer": 1}
+    assert llm.last_meta["cached"] is False
+    assert llm.complete_json("system", "review") == {"answer": 1}
+    assert llm.last_meta["cached"] is True
+    assert len(llm.client.requests) == 1
+    # usage of the original call is kept for the cached answer
+    assert llm.last_meta["input_tokens"] == 100 and llm.last_meta["reasoning_tokens"] == 5
+
+
+def test_other_text_or_run_number_calls_again(settings):
+    llm = make_llm()
+    llm.complete_json("system", "review")
+    llm.complete_json("system", "another review")
+    llm.complete_json("system", "review", run=2)
+    assert len(llm.client.requests) == 3
+    assert all("run" not in r for r in llm.client.requests)  # the run number is never sent
+
+
+def test_cache_survives_a_new_client(settings):
+    make_llm().complete_json("system", "review")
+    again = make_llm()  # reads the cache file written by the first one
+    assert again.complete_json("system", "review") == {"answer": 1}
+    assert again.client.requests == []
+
+
+def test_missing_settings_raise(settings, monkeypatch):
+    monkeypatch.setattr(config, "LLM_API_KEY", None)
+    with pytest.raises(RuntimeError):
+        LLM()
+
+
+def test_usage_summary_without_usage():
+    assert usage_summary(None) == {"input_tokens": None, "output_tokens": None, "reasoning_tokens": None}
