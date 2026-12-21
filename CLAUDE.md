@@ -65,6 +65,8 @@ without a clear need.
   (`search.cached_index`) and falls back to exact text (no key, reviews not embedded, API error); JSON
   `/api/reviews` returns `search`: meaning / text / null. `python -m cfi.search index` embeds the reviews once.
   Tests use `create_app(data, rank=False)` or a fake rank, never the API.
+- CI (2026-12-21): `.github/workflows/ci.yml` runs `ruff check` and `pytest` on every push and PR, with
+  no secrets and no `data/`. New tests must pass without `.env` or data files (skip if a real file is needed).
 - Not started: RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
   `docs/images/` (headless Edge, 2x). Project paused 2026-12-14 while the owner applies for jobs.
 

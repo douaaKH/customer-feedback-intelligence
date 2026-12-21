@@ -1,5 +1,7 @@
 # Customer Feedback Intelligence
 
+[![CI](https://github.com/douaaKH/customer-feedback-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/douaaKH/customer-feedback-intelligence/actions/workflows/ci.yml)
+
 AI-powered analysis of Lebanese Arabic customer reviews: LLM-based sentiment and topic
 extraction with verbatim evidence, evaluated against hand labels on a blind test split, and served
 in a small web app, plus multilingual semantic search (English, Arabic, Arabizi) evaluated the same way.
