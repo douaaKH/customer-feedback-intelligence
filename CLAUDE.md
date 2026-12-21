@@ -60,6 +60,11 @@ without a clear need.
   nothing); "no answer" moves to QA (q17, q18 as test cases). **Test queries scored once (§12): Gemini
   nDCG@10 0.47, BM25 0.17.** Search stage closed: do not re-score test queries. Weak: pure Arabizi, grills,
   tourists, vegetarian alone; BM25 beats Gemini on exact rare Arabic words (grills, parking).
+- Search box on the reviews page (2026-12-21): search by meaning with Gemini (`store.search`: rank all, then
+  filters, then top 10, no threshold); the app builds the index only from cached vectors
+  (`search.cached_index`) and falls back to exact text (no key, reviews not embedded, API error); JSON
+  `/api/reviews` returns `search`: meaning / text / null. `python -m cfi.search index` embeds the reviews once.
+  Tests use `create_app(data, rank=False)` or a fake rank, never the API.
 - Not started: RAG / QA. OCLAR is CC BY 4.0 (credited in README). README screenshots in
   `docs/images/` (headless Edge, 2x). Project paused 2026-12-14 while the owner applies for jobs.
 
@@ -125,6 +130,7 @@ uv run python -m cfi.evaluate --prompt extract_v4 [--split dev|test] [--run N]
 uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [--compare-model MODEL]
 uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-price X --output-price Y]
 uv run python -m cfi.predictions          # final predictions file for the UI (all 256 reviews)
+uv run python -m cfi.search index         # embed all reviews once (search by meaning in the app)
 uv run uvicorn cfi.app:app --reload       # app at http://localhost:8000 (/docs to explore)
 uv run pytest
 ```
@@ -144,14 +150,14 @@ uv run pytest
 | `src/cfi/variation.py` | Run-to-run spread, flipping and always-wrong reviews; `--compare` / `--compare-model` review by review |
 | `src/cfi/cost.py` | Tokens, latency and cost estimate per review (prices as arguments) |
 | `src/cfi/predictions.py` | Final system's run 1 (dev + test) → `data/processed/{business}_predictions.json` with evidence spans and gold; the UI reads only this |
-| `src/cfi/store.py` | Backend logic (no web code): filter reviews, summary counts, quality metrics and disagreements; gold only in `quality()` |
+| `src/cfi/store.py` | Backend logic (no web code): filter reviews, `search()` by meaning (rank given as a function), summary counts, quality metrics and disagreements; gold only in `quality()` |
 | `src/cfi/app.py` | FastAPI app: pages (`/`) and JSON `/api/summary`, `/api/reviews` (filters: sentiment, topic + polarity, split, q), `/api/reviews/{id}`, `/api/quality`; thin layer over store.py |
 | `src/cfi/views.py` | Page shaping only: `segments()` cuts a review into highlighted pieces, chart bar widths, percentages |
 | `src/cfi/web/` | `templates/` (Jinja2, rendered on the server; `base.html` + one per page) and `static/` (CSS, the only public folder). No JavaScript |
 | `tests/` | pytest; `conftest.py` holds 3 hand-made reviews shared by the store and API tests |
 | `eval/search_queries.csv` | Search eval queries: base_id (q01-q18), dev/test, type, style (keyword/question), language (en/ar/arabizi) |
 | `src/cfi/search_labeling.py` | Relevance sheet (all reviews x base queries, hints from gold topics + word scan) and export of (base_id, review_id, unsure) |
-| `src/cfi/search.py` | BM25 (keyword baseline), `EmbeddingSearch` (cosine over all reviews), `HybridSearch` (RRF) |
+| `src/cfi/search.py` | BM25 (keyword baseline), `EmbeddingSearch` (cosine over all reviews), `HybridSearch` (RRF), `cached_index()` for the app, `index` command |
 | `src/cfi/embed.py` | Embedding models via the OpenAI-compatible endpoint (gemini, bge-m3), batches, rate pacing, cache by text hash in `data/processed/embeddings_{model}.npz` |
 | `src/cfi/search_eval.py` | nDCG@10, recall@10, MRR per query, strict and lenient, per language and style → `eval/results/*_search_*.json` |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |

@@ -80,3 +80,11 @@ def test_rate_limit_spreads_batches_across_calls(client, tmp_path, monkeypatch):
     embedder.embed(["akel tayeb"])  # a separate call still waits
     assert [len(c) for c in client.calls] == [2, 1, 1]
     assert sleeps == [30.0, 15.0]
+
+
+
+def test_missing_counts_distinct_uncached_texts(client, tmp_path):
+    embedder = Embedder("bge-m3", client=client, cache_dir=tmp_path)
+    assert embedder.missing(["الاكل طيب", "الاكل طيب", "خدمة سيئة"]) == 2
+    embedder.embed(["الاكل طيب"])
+    assert embedder.missing(["الاكل طيب", "خدمة سيئة"]) == 1

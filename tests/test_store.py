@@ -98,3 +98,13 @@ def test_real_file_is_consistent():
     assert len(store.filter_reviews(reviews, split="test")) == 154
     quality = store.quality(data)
     assert quality["metrics"]["test"]["n"] == 154
+
+
+
+def test_search_follows_rank_then_filters_then_limit(reviews):
+    def rank(query):
+        return [3, 2, 99, 1]  # 99 is not a known review: ignored
+
+    assert ids(store.search(reviews, "q", rank)) == [3, 2, 1]
+    assert ids(store.search(reviews, "q", rank, split="test")) == [3, 2]
+    assert ids(store.search(reviews, "q", rank, limit=1)) == [3]

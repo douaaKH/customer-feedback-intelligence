@@ -24,14 +24,19 @@
             {"positive": "praise", "negative": "complaint"}) }}
   {{ select("split", "Split", options.split) }}
   <label>Search
-    <input type="search" name="q" value="{{ filters.q or '' }}" dir="auto" placeholder="word in the review">
+    <input type="search" name="q" value="{{ filters.q or '' }}" dir="auto" placeholder="any language, e.g. slow service">
   </label>
   <button type="submit">Filter</button>
   <a href="/reviews" class="muted">clear</a>
 </form>
 
 <p class="result-count">
-  <strong>{{ items | length }} review{{ "" if items | length == 1 else "s" }}</strong>
+  {% if search == "meaning" %}
+    <strong>{{ items | length }} best match{{ "" if items | length == 1 else "es" }} by meaning</strong>
+  {% else %}
+    <strong>{{ items | length }} review{{ "" if items | length == 1 else "s" }}</strong>
+    {% if search == "text" %}<span class="muted small">searched by exact text (search by meaning is unavailable)</span>{% endif %}
+  {% endif %}
   <span class="legend">
     <mark class="positive-bg">praise</mark> <mark class="negative-bg">complaint</mark>
     <mark class="mixed-bg">both</mark> highlighted words are the model's evidence

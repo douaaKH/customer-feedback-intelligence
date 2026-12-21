@@ -60,6 +60,21 @@ def filter_reviews(
     ]
 
 
+SEARCH_RESULTS = 10
+
+
+def search(reviews: list[dict], query: str, rank, limit: int = SEARCH_RESULTS, **filters) -> list[dict]:
+    """The best matches for `query` by meaning, best first: `rank(query)` orders the review ids, then the
+    other filters (sentiment, topic, split) remove reviews, then the first `limit` are kept.
+
+    `rank` comes from cfi.search (the embedding model), or a fake one in tests. There is no "nothing
+    found" cut-off: the closest reviews are always returned (docs/experiments.md §12).
+    """
+    by_id = {r["review_id"]: r for r in reviews}
+    ranked = [by_id[i] for i in rank(query) if i in by_id]
+    return filter_reviews(ranked, **filters)[:limit]
+
+
 def get_review(reviews: list[dict], review_id: int) -> dict | None:
     return next((r for r in reviews if r["review_id"] == review_id), None)
 

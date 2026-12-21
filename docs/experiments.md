@@ -849,3 +849,15 @@ be evaluated fairly.
 - Known weak spots: pure Arabizi (query rewriting), a dish named once in a long review (sentence splitting),
   a general idea matching a specific example (vegetarian and falafel), and exact rare words (where BM25 wins).
 - Next: question answering, with search as one of the LLM's tools and q17 and q18 as "no answer" cases.
+
+## 13. Search in the web app
+
+The reviews page's search box now searches by meaning with the system chosen in §12 (Gemini, top 10, no
+threshold). Filters still apply: all reviews are ranked, filtered, then the first 10 are shown. Only the
+typed query is sent to Gemini; review vectors come from the cache (`uv run python -m cfi.search index` builds
+it once, about 3.5 minutes on the free tier). The app never embeds reviews during a request: if a review is
+not cached, there is no key, or the call fails, the box falls back to exact-text search and says so.
+
+Checked by hand in the running app: "slow service" (English) and "الخدمة بطيئة" return the slow and bad
+service reviews; "is it good for kids?" puts the family review first; "غالي" returns the expensive reviews.
+"ndif?" (Arabizi for clean) returns generic short reviews, the known Arabizi weakness and hubness of §11.

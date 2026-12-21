@@ -48,6 +48,10 @@ class Embedder:
         self.new_texts = 0  # texts sent to the model by this instance (0 when all were cached)
         self._next_call = 0.0  # monotonic time before which the next batch must wait (rate limit)
 
+    def missing(self, texts: list[str]) -> int:
+        """How many distinct texts are not cached yet (embedding them would call the model)."""
+        return len({text_key(t) for t in texts} - self._cache.keys())
+
     def embed(self, texts: list[str]) -> np.ndarray:
         """Unit vectors, one row per text, in input order. Only uncached texts are sent."""
         missing = list(dict.fromkeys(t for t in texts if text_key(t) not in self._cache))
@@ -71,8 +75,9 @@ class Embedder:
         if not self.texts_per_minute:
             return
         wait = self._next_call - time.monotonic()
-        if wait > 0:
+        if wait >= 1:
             print(f"  waiting {wait:.0f}s (rate limit: {self.texts_per_minute} texts per minute)")
+        if wait > 0:
             time.sleep(wait)
         self._next_call = time.monotonic() + 60 * n_texts / self.texts_per_minute
 

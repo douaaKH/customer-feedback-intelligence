@@ -4,15 +4,28 @@
 404 = not found, 422 = invalid filter) and the data that comes back.
 """
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
+from openai import APIConnectionError
 
 from cfi.app import create_app
 
 
 @pytest.fixture
 def client(data):
-    return TestClient(create_app(data))
+    """Text search only (rank=False), so no test can call the embedding model."""
+    return TestClient(create_app(data, rank=False))
+
+
+def fake_rank(query):
+    """A pretend search by meaning: always review 3, then 1, then 2."""
+    return [3, 1, 2]
+
+
+@pytest.fixture
+def meaning_client(data):
+    return TestClient(create_app(data, rank=fake_rank))
 
 
 def ids(response):
@@ -127,3 +140,40 @@ def test_quality_has_disagreements_and_gold(client):
     assert [r["review_id"] for r in body["disagreements"]] == [2, 3]
     assert body["disagreements"][0]["gold"]["topics"] == ["price-"]
     assert body["metrics"] == {"dev": None, "test": None}  # no saved results for the fake prompt
+
+
+
+def test_api_search_by_meaning_keeps_rank_order(meaning_client):
+    body = meaning_client.get("/api/reviews", params={"q": "anything"}).json()
+    assert body["search"] == "meaning"
+    assert [r["review_id"] for r in body["reviews"]] == [3, 1, 2]
+
+
+def test_search_by_meaning_with_filters(meaning_client):
+    response = meaning_client.get("/api/reviews", params={"q": "anything", "split": "test"})
+    assert ids(response) == [3, 2]
+
+
+def test_no_search_and_text_fallback(client, meaning_client):
+    assert meaning_client.get("/api/reviews").json()["search"] is None
+    assert client.get("/api/reviews", params={"q": "وجبه"}).json()["search"] == "text"
+
+
+def test_failed_search_falls_back_to_text(data):
+    def broken_rank(query):
+        raise APIConnectionError(request=httpx.Request("POST", "https://example.invalid"))
+
+    body = TestClient(create_app(data, rank=broken_rank)).get("/api/reviews", params={"q": "وجبه"}).json()
+    assert body["search"] == "text"
+    assert [r["review_id"] for r in body["reviews"]] == [2]
+
+
+def test_reviews_page_search_by_meaning(meaning_client):
+    page = meaning_client.get("/reviews", params={"q": "anything"}).text
+    assert "3 best matches by meaning" in page
+    assert page.index("#3 ") < page.index("#1 ")
+
+
+def test_reviews_page_says_when_text_search_was_used(client):
+    assert "searched by exact text" in client.get("/reviews", params={"q": "وجبه"}).text
+    assert "searched by exact text" not in client.get("/reviews").text

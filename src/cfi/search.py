@@ -13,10 +13,12 @@ and cosine similarities are on different scales).
 
 import math
 import re
+import sys
 from collections import Counter, defaultdict
 
 import numpy as np
 
+from cfi import config
 from cfi.embed import Embedder
 from cfi.text import normalize
 
@@ -93,3 +95,38 @@ class HybridSearch:
 
     def rank(self, query: str) -> list[int]:
         return reciprocal_rank_fusion([system.rank(query) for system in self.systems])
+
+
+# --- the search used by the app (chosen in docs/experiments.md §11-§12) ---------------------------
+
+SEARCH_MODEL = "gemini"
+
+
+def cached_index(ids: list[int], texts: list[str], model: str = SEARCH_MODEL) -> EmbeddingSearch:
+    """The app's search, built only from cached review vectors, so it never makes a user wait.
+
+    Raises if a review is not embedded yet (the app then falls back to text search) or if there is no
+    API key. `python -m cfi.search index` embeds the reviews once.
+    """
+    embedder = Embedder(model)
+    missing = embedder.missing(texts)
+    if missing:
+        raise LookupError(f"{missing} reviews not embedded yet: run `uv run python -m cfi.search index`")
+    return EmbeddingSearch(embedder, ids, texts)
+
+
+def build_index(business: str = config.BUSINESS, model: str = SEARCH_MODEL) -> None:
+    """Embed every review of the business (only those not cached yet)."""
+    from cfi.data import load_business
+
+    reviews = load_business(business)
+    embedder = Embedder(model)
+    print(f"{embedder.missing(reviews['review'].tolist())} reviews to embed with {embedder.model}")
+    embedder.embed(reviews["review"].tolist())
+    print(f"Done: {embedder.new_texts} embedded, cache in {embedder.cache_path}")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["index"]:
+        sys.exit("usage: python -m cfi.search index")
+    build_index()
