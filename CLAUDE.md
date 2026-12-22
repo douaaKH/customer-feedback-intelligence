@@ -67,12 +67,12 @@ without a clear need.
   Tests use `create_app(data, rank=False)` or a fake rank, never the API.
 - CI (2026-12-21): `.github/workflows/ci.yml` runs `ruff check` and `pytest` on every push and PR, with
   no secrets and no `data/`. New tests must pass without `.env` or data files (skip if a real file is needed).
-- Question answering (QA) designed, not built (2026-12-21): guardrails `docs/experiments.md` §14, evaluation design §15. Systems
+- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), no system built or run yet: guardrails `docs/experiments.md` §14, evaluation design §15. Systems
   A full context, B RAG (search top 10), C tool use (`summary`, `reviews_by_tag` max 20, `search`; max 5 calls),
   same JSON output `{status: answered|no_answer|off_topic, claims: [{text, review_ids, counts}]}`, max 5 claims,
   each backed by `review_ids` (max 5 per claim), `counts` or both;
   off-topic gets one fixed sentence written by code. Question set `eval/qa_questions.csv` (40: 20 dev,
-  20 test; gold from gold label counts, `tag:`, `search:` base ids; `key_facts` to be checked by the owner).
+  20 test; gold from gold label counts, `tag:`, `search:` base ids; `key_facts` checked by the owner).
   Compare A/B/C on dev with the same prompt rules (blind grading; too close to call = C), then improve only the
   chosen one. Recall reported for all answerable questions with its best possible score. Arabizi left for later.
   Indirect injection (fake review) also later, on a fake dataset, for both extraction and QA, before deployment.
@@ -93,8 +93,8 @@ without a clear need.
    `?` counted both ways; q17/q18 only in a separate no-answer threshold check. Compare keyword search (BM25)
    vs one API and one local embedding model, one embedding per review. Choices on dev queries, test queries
    scored once. Vectors in a numpy file, no vector DB. The relevant-review IDs carry over to the QA eval set.
-8. **Next: question answering** (plan in `docs/experiments.md` §15): owner checks the question set, then
-   shared code (parser, code metrics, grading sheet), then A, B, C on dev, choose, improve the chosen prompt,
+8. **Next: question answering** (plan in `docs/experiments.md` §15): question set and shared code
+   (parser, code metrics, grading sheet) done; now A, B, C on dev, choose, improve the chosen prompt,
    test once, indirect injection test; `POST /api/ask` with the §14 limits before any public deployment since each call costs money.
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
@@ -142,6 +142,8 @@ uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [
 uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-price X --output-price Y]
 uv run python -m cfi.predictions          # final predictions file for the UI (all 256 reviews)
 uv run python -m cfi.search index         # embed all reviews once (search by meaning in the app)
+uv run python -m cfi.qa_eval --system full|rag|tools --prompt qa_v1 [--split dev|test] [--input-price X --output-price Y]
+uv run python -m cfi.qa_grading create|export --prompt qa_v1 [--split dev|test]   # blind grading sheet
 uv run uvicorn cfi.app:app --reload       # app at http://localhost:8000 (/docs to explore)
 uv run pytest
 ```
@@ -171,6 +173,9 @@ uv run pytest
 | `src/cfi/search.py` | BM25 (keyword baseline), `EmbeddingSearch` (cosine over all reviews), `HybridSearch` (RRF), `cached_index()` for the app, `index` command |
 | `src/cfi/embed.py` | Embedding models via the OpenAI-compatible endpoint (gemini, bge-m3), batches, rate pacing, cache by text hash in `data/processed/embeddings_{model}.npz` |
 | `eval/qa_questions.csv` | QA eval questions: qa_id, split, type (overall/aspect/specific/no_answer/off_topic/injection), language, expected_status, gold_source, key_facts |
+| `src/cfi/qa.py` | QA answer format: `parse_answer()`, limits, count keys, the record each system must save per question, run file names. Systems are named `full` (A), `rag` (B), `tools` (C) |
+| `src/cfi/qa_eval.py` | Automatic QA checks per question and overall (status, citations, recall with best possible, counts vs tool and vs gold, latency, tokens) → `eval/results/*_qa_*.json` |
+| `src/cfi/qa_grading.py` | Blind Excel grading sheet (`eval/*_qa_*_labeling.xlsx`, gitignored; key in `data/processed/`) → `eval/*_qa_*_grades.csv` |
 | `src/cfi/search_eval.py` | nDCG@10, recall@10, MRR per query, strict and lenient, per language and style → `eval/results/*_search_*.json` |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |
 | `src/cfi/config.py` | Paths and env settings |
