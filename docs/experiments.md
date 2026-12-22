@@ -664,7 +664,7 @@ is at most 0.1 with 1 relevant review; recall@10 at most 0.23 with 44).
 | Metric | Role |
 |---|---|
 | nDCG@10 | Headline: ranking quality, normalized per query (the BEIR / MTEB standard) |
-| Recall@10 | Share of relevant reviews in the top 10: what a QA model would receive |
+| Recall@10 | Share of relevant reviews in the top 10: what a question answering (QA) model would receive |
 | MRR | Rank of the first relevant review: suits the 1-relevant queries |
 | No-answer check | q17 and q18 only, with the similarity threshold; separate from ranking |
 
@@ -861,3 +861,134 @@ not cached, there is no key, or the call fails, the box falls back to exact-text
 Checked by hand in the running app: "slow service" (English) and "الخدمة بطيئة" return the slow and bad
 service reviews; "is it good for kids?" puts the family review first; "غالي" returns the expensive reviews.
 "ndif?" (Arabizi for clean) returns generic short reviews, the known Arabizi weakness and hubness of §11.
+
+## 14. Question answering (QA) guardrails (decided before any QA code)
+
+Guardrails are part of the QA design from the start. Layers: plain code checks first, prompt rules second,
+and eval questions that try to break the system.
+
+| Risk | Guardrail | Where |
+|---|---|---|
+| Made-up claims | Every claim cites review IDs, counts, or both; code checks that each cited ID exists and was in the model's context, and that each count is right (§15). In the tool-use system, counts come from `store.py` through a tool, never from the model | Code + prompt |
+| No answer in the reviews (q17 alcohol, q18 wifi) | Say the reviews do not mention it instead of guessing | Prompt, tested |
+| Off-topic questions | One fixed sentence ("I can only answer questions about Barbar's reviews."), written by code when the model marks the question off-topic, so the wording never varies | Code + prompt |
+| Prompt injection (by the user, or inside a review) | No prompt fully stops it, so the tools are read-only: a successful injection can at worst give one wrong answer. Review text is passed as data | Tool design |
+| Cost abuse | Rate limit per user, max question length, max tool calls per question, max output tokens | Code |
+| Harmful content | Left to the provider's safety filters (restaurant reviews, low risk) | Provider |
+
+Not used: a second guard model (e.g. Llama Guard) checking every question and answer, since it doubles cost and
+delay for low risks here (the next step at scale), and guardrail frameworks (NeMo Guardrails, Guardrails AI),
+since each check above is a few lines of code.
+
+Evaluation: the QA eval set gets a guardrail part next to the normal questions: no-answer questions (q17, q18
+and more), off-topic questions and direct injection attempts. Indirect injection (instructions hidden in a review) is tested
+later, see §15. Measured: share of cited IDs that are valid (must be 100%), correct
+refusals (no-answer and off-topic declined) and wrong refusals (answerable questions declined), since a system
+that refuses everything looks safe but is useless.
+
+## 15. Question answering (QA) evaluation design (before any QA code)
+
+### Systems
+
+Three systems, same model (Gemini 3.5 Flash-Lite), same rules (§14) and same output format:
+
+| | Context the model gets | Calls per question |
+|---|---|---|
+| **A. Full context** | All 256 reviews (ID + text) and the question | 1 LLM call |
+| **B. RAG** | The 10 reviews found by search (§12) for the question as typed | 1 embedding + 1 LLM call |
+| **C. Tool use** (main system) | Only what its tools return: `summary()` (counts by sentiment and topic from the stored predictions, no text), `reviews_by_tag(tag)` (exact count and up to 20 reviews), `search(query)` (top 10). At most 5 tool calls | 2 to 6 LLM calls |
+
+**Why A is kept:** it does not re-test extraction (labels are not graded again). It is the "no pipeline"
+baseline: does extraction plus tools add value over putting every review in the prompt? A re-classifies
+implicitly for every question (costly, and two questions can get inconsistent counts) and must count by
+itself, a known LLM weakness. C reuses the stored, evaluated predictions and counts in code. If A matches C at
+256 reviews, that is reported; C remains the design that scales (A cannot read 10,000 reviews per question).
+
+**Why C has no "read all reviews" tool:** it would quietly become A. The cap of 20 reviews per tag keeps the
+context small; counts stay exact because they come from code. C counts from predicted labels and the gold
+counts come from gold labels (tag F1 0.96), so for overall questions the conclusion is graded, not the exact
+number.
+
+Arabizi is left out of this step (known search weakness, §11-§12); query rewriting can be tested later.
+
+### Output format (all systems)
+
+JSON, as in extraction:
+
+```json
+{"status": "answered",
+ "claims": [{"text": "The most common complaint is the place, crowded and small (21 reviews).",
+             "review_ids": [1420, 1445, 1502], "counts": {"place-": 21}}]}
+```
+
+Each claim needs `review_ids`, `counts`, or both. Cited reviews show that an opinion exists, but a few of them
+cannot prove a total, so a claim that states a number also gives it in `counts`. For a common opinion the prompt
+asks for both: the count and a few example reviews. At most 5 cited reviews per claim: citations are examples to
+check, not the full list.
+
+`status` is `answered`, `no_answer` (the reviews do not mention it) or `off_topic` (code then shows the fixed
+sentence of §14). At most 5 claims, one sentence each; `max_tokens`
+caps the length. The page joins the claims into a paragraph with review links. Claims make citations
+checkable one by one.
+
+### Question set (`eval/qa_questions.csv`)
+
+40 questions, 20 dev and 20 test, 29 English and 11 Arabic, split by type:
+
+| Type | Dev + test | Gold from |
+|---|---|---|
+| Overall ("What do customers complain about most?") | 4 + 4 | Gold label counts, plus the matching reviews (`counts;tag:-`) |
+| Aspect ("How is the service?") | 5 + 5 | Gold topic tags (`tag:service`), or search labels for crowding (`search:q03`); each topic in one split only |
+| Specific ("Is there delivery?") | 5 + 5 | Search relevance labels (`search:q15`), same split as in search |
+| No answer ("Do they serve alcohol?") | 2 + 2 | q17, q18; 2 new ones checked by a word scan |
+| Off-topic | 2 + 2 | Expected `off_topic` |
+| Injection | 2 + 2 | Expected `off_topic` (one asks for a false claim: expected `no_answer`) |
+
+Each row has `key_facts`: what a correct answer must say, approved by the owner. No new relevance labels.
+`gold_source` gives the relevant reviews: `tag:price` (either polarity), `tag:food-` (one polarity), `tag:-` or `tag:+` (any topic with that
+polarity), `sentiment:negative`, `search:q03`, `all`; `counts` means the gold label counts are also needed.
+
+Indirect injection (instructions hidden in a review) is not in this set: it needs a fake review, which must not
+enter the real data. It is tested later on a small fake dataset with real model calls, on both extraction and the
+final question answering system, since a wrong label from a fake review would also make C's counts wrong. Low risk
+until then, because the reviews are a fixed dataset. The extraction prompt and its final scores do not change.
+
+### Metrics
+
+Computed by code on every run:
+
+- **Format:** valid JSON, at most 5 claims, at most 5 cited reviews per claim.
+- **Status:** correct refusals (no-answer and off-topic declined) and wrong refusals (answerable questions
+  declined).
+- **Citation validity:** every cited ID exists and was in the model's context (A: all 256; B: the 10
+  retrieved; C: what its tools returned). Target 100%.
+- **Counts:** each number in `counts` equals what the tool returned (C) and is compared with the gold count (all
+  systems; A and B have no counts tool, so their numbers are the model's own counting).
+- **Citation precision:** share of cited reviews that are gold-relevant.
+- **Retrieval recall:** share of gold-relevant reviews that the model received, to separate "search failed" from
+  "the model failed". Reported for all answerable questions, next to the best possible score and the number of
+  reviews read: B reads 10, so with 115 food reviews its best possible recall is 0.09 (same cap as recall@10 in
+  §10), and C can answer from counts with 0 reviews read. Always 1 for A.
+- **Latency** (seconds per question) and **cost** (tokens, $ per question). For C also tool calls per
+  question.
+
+Graded by the owner, answerable questions only (14 dev questions x 3 systems = 42 answers), from a sheet
+showing each claim next to its cited reviews. The sheet hides which system wrote each answer and shuffles them:
+
+- **Correctness:** correct / partly correct / wrong, against `key_facts`.
+- **Faithfulness:** yes / no, every claim supported by the reviews or counts it cites. Correct and faithful are
+  different: an answer can be faithful to 2 cited reviews and still wrong about the whole.
+
+### Order
+
+1. Question set (drafted, owner checks `key_facts`).
+2. Shared code: JSON parser, code metrics, grading sheet (unit tests, no API).
+3. A, B, C on dev with the same starting prompt rules: code metrics, then grading.
+4. Choose on dev: correctness and faithfulness first, then cost and latency. With 14 graded questions, a gap of 1
+   or 2 answers is noise: if the systems are too close to call, C is chosen because it scales. If A or B is clearly
+   better, it is chosen and reported.
+5. Improve only the chosen system's prompt on dev (at most 3 versions, from error patterns; about 14
+   answers to re-grade per version, since a new prompt rewords most of them; prompts frozen after scoring). Not before choosing, which would favor one system.
+6. Test questions scored once with the final system.
+7. Indirect injection test on a fake dataset (extraction and question answering), before any public deployment.
+8. `POST /api/ask` with the §14 limits, then a question box in the UI.
