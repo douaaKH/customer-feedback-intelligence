@@ -5,7 +5,7 @@
 AI-powered analysis of Lebanese Arabic customer reviews: LLM-based sentiment and topic
 extraction with verbatim evidence, evaluated against hand labels on a blind test split, and served
 in a small web app, plus multilingual semantic search (English, Arabic, Arabizi) evaluated the same way.
-Next: question answering grounded in the original reviews.
+In progress: question answering that cites the original reviews, comparing full context, RAG and tool calling.
 
 Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_BUSINESS`.
 
@@ -22,8 +22,8 @@ Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_
 | Gold labels (hand-labeled, blind) | Done: dev (102 reviews) and test (154 reviews) |
 | LLM sentiment and topic extraction | Done: prompt v4, Gemini chosen over local Qwen 2.5 7B, scored once on test |
 | Web app: overview, review explorer with highlighted evidence, model quality | Done (FastAPI, server-rendered) |
-| Embeddings and semantic search | Done, in the reviews page's search box: evaluation set ([18 base queries](eval/search_queries.csv), each as a keyword and a question in English, Arabic and Arabizi; relevance labeled by hand on all 256 reviews, following [guidelines](eval/search_guidelines.md)). Gemini embeddings chosen on dev queries over local BGE-M3 and keyword search (BM25); hybrid tested and not kept. **Test: nDCG@10 0.47** (BM25 0.17), recall@10 0.38; weakest on pure Arabizi and on dishes named once in long reviews. No "nothing found" threshold: scores of relevant and other reviews overlap, so the QA stage decides ([details](docs/experiments.md)) |
-| Question answering with cited reviews | Planned: full-context baseline, then tool use over the extraction results |
+| Embeddings and semantic search | Done, in the reviews page's search box: evaluation set ([18 base queries](eval/search_queries.csv), each as a keyword and a question in English, Arabic and Arabizi; relevance labeled by hand on all 256 reviews, following [guidelines](eval/search_guidelines.md)). Gemini embeddings chosen on dev queries over local BGE-M3 and keyword search (BM25); hybrid tested and not kept. **Test: nDCG@10 0.47** (BM25 0.17), recall@10 0.38; weakest on pure Arabizi and on dishes named once in long reviews. No "nothing found" threshold: scores of relevant and other reviews overlap, so the question answering stage decides ([details](docs/experiments.md)) |
+| Question answering with cited reviews | In progress: three systems built and compared on the same questions and prompt rules: full context (all reviews in the prompt), RAG (top 10 reviews from semantic search) and tool calling (the model requests exact counts, reviews by topic or a search). Every claim must cite review IDs or counts, which code checks: on the 20 dev questions, all 178 cited IDs were reviews the model had really received. [40-question evaluation set](eval/qa_questions.csv) in English and Arabic, including unanswerable, off-topic and prompt injection questions. Next: blind grading of correctness and faithfulness to choose the system ([details](docs/experiments.md)) |
 
 Full reasoning, results, and error analysis for every iteration: [docs/experiments.md](docs/experiments.md).
 
