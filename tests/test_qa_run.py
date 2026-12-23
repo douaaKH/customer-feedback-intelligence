@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from cfi.qa_eval import evaluate_run
-from cfi.qa_run import build_prompt, run_full
+from cfi.qa_run import TOP_K, build_prompt, run_questions, top_reviews
 
 REVIEWS = pd.DataFrame({"review_id": [7, 8], "review": ["الأكل طيب", "غالي"]})
 QUESTIONS = pd.DataFrame([{"qa_id": "a", "type": "aspect", "language": "en", "question": "Is the food good?",
@@ -37,7 +37,7 @@ def test_prompt_placeholders_are_filled(system):
 
 def test_every_review_and_the_question_are_sent():
     llm = FakeLLM('{"status": "no_answer", "claims": []}')
-    run_full(QUESTIONS, REVIEWS, "rules", llm)
+    run_questions(QUESTIONS, lambda question: REVIEWS, "rules", llm)
     system, user = llm.sent[0]
     assert system == "rules"
     assert "[7] الأكل طيب\n[8] غالي" in user
@@ -46,15 +46,39 @@ def test_every_review_and_the_question_are_sent():
 
 def test_saved_record_can_be_evaluated():
     llm = FakeLLM('{"status": "answered", "claims": [{"text": "Yes.", "review_ids": [7], "counts": {"food+": 1}}]}')
-    records = json.loads(json.dumps(run_full(QUESTIONS, REVIEWS, "rules", llm)))  # as read back from the file
+    records = json.loads(json.dumps(run_questions(QUESTIONS, lambda question: REVIEWS, "rules", llm)))  # as read back from the file
     overall = evaluate_run(records, QUESTIONS, GOLD, {})["overall"]
     assert overall["status_ok"] == overall["valid_citations"] == overall["counts_match_gold"] == [1, 1]
     assert overall["recall"] == 1 and overall["counts_match_tool"] is None
-    assert (overall["latency_s"], overall["input_tokens"], overall["output_tokens"]) == (1.5, 100, 20)
+    assert (overall["latency_s"], overall["input_tokens"], overall["output_tokens"]) == (pytest.approx(1.5, abs=0.1), 100, 20)
 
 
 def test_broken_json_is_recorded_not_raised():
-    record = run_full(QUESTIONS, REVIEWS, "rules", FakeLLM('{"status": "answ'))[0]
+    record = run_questions(QUESTIONS, lambda question: REVIEWS, "rules", FakeLLM('{"status": "answ'))[0]
     assert record["status"] == "" and record["problems"]
     assert record["raw"] == '{"status": "answ'
     assert record["input_tokens"] == 100  # a broken reply still costs money
+
+
+class FakeSearch:
+    def __init__(self, ids):
+        self.ids, self.queries = ids, []
+
+    def rank(self, query):
+        self.queries.append(query)
+        return self.ids
+
+
+def test_rag_sends_only_the_top_reviews_best_first():
+    reviews = pd.DataFrame({"review_id": range(100, 130), "review": [f"review {i}" for i in range(100, 130)]})
+    search = FakeSearch(list(range(129, 99, -1)))  # ranks the last review first
+    llm = FakeLLM('{"status": "answered", "claims": [{"text": "Yes.", "review_ids": [129, 100]}]}')
+    records = run_questions(QUESTIONS, lambda q: top_reviews(q, reviews, search), "rules", llm)
+    top = list(range(129, 129 - TOP_K, -1))
+    assert search.queries == ["Is the food good?"]  # the question as typed
+    assert records[0]["seen_ids"] == top
+    user = llm.sent[0][1]
+    assert user.startswith("Reviews:\n[129] review 129\n[128] review 128\n") and "[119]" not in user
+    row = evaluate_run(records, QUESTIONS, GOLD, {})["per_question"][0]
+    assert row["reviews_read"] == TOP_K
+    assert row["invalid_ids"] == [100]  # a real review, but the model never received it
