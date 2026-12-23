@@ -28,7 +28,7 @@ class LLM:
         self._cache = self._load_cache()
         self.last_meta: dict = {}  # usage and latency of the most recent request (original call if cached)
 
-    def complete_json(self, system: str, user: str, run: int = 1) -> dict:
+    def complete_json(self, system: str, user: str, run: int = 1, max_tokens: int | None = None) -> dict:
         """`run` > 1 gives the same request a separate cache entry, to sample it again (run-to-run noise).
 
         The run number is part of the cache key only; it is never sent to the API. Run 1 keeps
@@ -41,6 +41,8 @@ class LLM:
         }
         if config.LLM_REASONING_EFFORT:
             request["reasoning_effort"] = config.LLM_REASONING_EFFORT
+        if max_tokens:  # only when set, so that existing cache keys stay valid
+            request["max_tokens"] = max_tokens
 
         keyed = request if run == 1 else {**request, "run": run}
         key = hashlib.sha256(json.dumps(keyed, sort_keys=True, ensure_ascii=False).encode()).hexdigest()

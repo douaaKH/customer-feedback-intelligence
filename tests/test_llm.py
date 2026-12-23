@@ -65,6 +65,14 @@ def test_other_text_or_run_number_calls_again(settings):
     assert all("run" not in r for r in llm.client.requests)  # the run number is never sent
 
 
+def test_max_tokens_is_sent_only_when_set(settings):
+    llm = make_llm()
+    llm.complete_json("system", "review")
+    llm.complete_json("system", "review", max_tokens=50)
+    assert "max_tokens" not in llm.client.requests[0]  # keeps the cache keys of earlier experiments
+    assert llm.client.requests[1]["max_tokens"] == 50
+
+
 def test_cache_survives_a_new_client(settings):
     make_llm().complete_json("system", "review")
     again = make_llm()  # reads the cache file written by the first one
