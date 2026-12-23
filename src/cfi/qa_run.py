@@ -1,11 +1,12 @@
 """Run a question answering system on the question set and save its answers (docs/experiments.md §15).
 
-Both systems so far make one LLM call per question; they differ in the reviews they put in the prompt:
+The three systems share the prompt rules and the answer format; they differ in how the model gets reviews:
 
-    full (A)   every review
-    rag  (B)   the 10 reviews that search by meaning ranks first for the question as typed
+    full  (A)   every review is in the prompt
+    rag   (B)   the 10 reviews that search by meaning ranks first for the question as typed
+    tools (C)   none at first: the model asks for counts, reviews by tag or a search (cfi.qa_tools)
 
-    uv run python -m cfi.qa_run --system full|rag --prompt qa_v1 [--split dev|test] [--limit N] [--run N]
+    uv run python -m cfi.qa_run --system full|rag|tools --prompt qa_v1 [--split dev|test] [--limit N] [--run N]
 """
 
 import argparse
@@ -16,17 +17,14 @@ from collections.abc import Callable
 
 import pandas as pd
 
-from cfi import config
+from cfi import config, store
 from cfi.data import load_business
 from cfi.extract import load_prompt
 from cfi.llm import LLM
-from cfi.qa import parse_answer, run_path
+from cfi.qa import MAX_OUTPUT_TOKENS, SYSTEMS, TOP_K, parse_answer, run_path
 from cfi.qa_eval import load_questions
+from cfi.qa_tools import answer_with_tools
 from cfi.search import cached_index
-
-# Cost limit per reply (§14). Five short claims need a few hundred tokens; the rest leaves room for thinking.
-MAX_OUTPUT_TOKENS = 2000
-TOP_K = 10  # reviews retrieved per question, the cut-off used to evaluate search (§10)
 
 
 def build_prompt(system: str, prompt_name: str) -> str:
@@ -69,19 +67,26 @@ def answer_from_reviews(question: str, reviews: pd.DataFrame, prompt: str, llm: 
     }
 
 
-def run_questions(questions: pd.DataFrame, choose: Callable[[str], pd.DataFrame], prompt: str, llm: LLM,
-                  run: int = 1) -> list[dict]:
-    """Answer every question. `choose` gives the reviews to put in the prompt for a question."""
+def answer_from_search(question: str, reviews: pd.DataFrame, search, prompt: str, llm: LLM, run: int = 1) -> dict:
+    """Ask one question about the reviews found by search. The search time is added to the latency."""
+    start = time.perf_counter()
+    found = top_reviews(question, reviews, search)
+    search_s = time.perf_counter() - start  # close to 0 when the question's vector is already cached
+    record = answer_from_reviews(question, found, prompt, llm, run)
+    if record["latency_s"] is not None:
+        record["latency_s"] = round(record["latency_s"] + search_s, 3)
+    return record
+
+
+def run_questions(questions: pd.DataFrame, answer: Callable[[str], dict]) -> list[dict]:
+    """Answer every question with one system: `answer` turns a question into its record."""
     records = []
     for i, q in enumerate(questions.itertuples(), 1):
-        start = time.perf_counter()
-        reviews = choose(q.question)
-        search_s = time.perf_counter() - start  # close to 0 when the question's vector is already cached
-        record = {"qa_id": q.qa_id, **answer_from_reviews(q.question, reviews, prompt, llm, run)}
-        if record["latency_s"] is not None:
-            record["latency_s"] = round(record["latency_s"] + search_s, 3)
+        record = {"qa_id": q.qa_id, **answer(q.question)}
         records.append(record)
         print(f"\n[{i}/{len(questions)}] {q.qa_id} {q.question}\n  {record['status'] or 'broken'}")
+        for call in record["tool_calls"]:
+            print(f"  tool: {call['name']} {call['arguments']} {call.get('error', '')}")
         for claim in record["claims"]:
             print(f"  - {claim['text']} {claim['review_ids']} {claim['counts'] or ''}")
         if record["problems"]:
@@ -91,7 +96,7 @@ def run_questions(questions: pd.DataFrame, choose: Callable[[str], pd.DataFrame]
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Answer the question set with one question answering system")
-    parser.add_argument("--system", required=True, choices=["full", "rag"])
+    parser.add_argument("--system", required=True, choices=SYSTEMS)
     parser.add_argument("--prompt", default="qa_v1")
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--limit", type=int, help="only the first N questions (smoke test, not saved)")
@@ -101,16 +106,20 @@ def main() -> None:
 
     llm = LLM()
     questions = load_questions(args.split).head(args.limit)
+    prompt = build_prompt(args.system, args.prompt)
     reviews = load_business()
-    if args.system == "rag":
-        search = cached_index(reviews["review_id"].tolist(), reviews["review"].tolist())
-
-        def choose(question: str) -> pd.DataFrame:
-            return top_reviews(question, reviews, search)
+    if args.system == "full":
+        def answer(question: str) -> dict:
+            return answer_from_reviews(question, reviews, prompt, llm, args.run)
     else:
-        def choose(question: str) -> pd.DataFrame:
-            return reviews
-    records = run_questions(questions, choose, build_prompt(args.system, args.prompt), llm, args.run)
+        search = cached_index(reviews["review_id"].tolist(), reviews["review"].tolist())
+        predictions = store.load()["reviews"] if args.system == "tools" else None
+
+        def answer(question: str) -> dict:
+            if predictions is None:
+                return answer_from_search(question, reviews, search, prompt, llm, args.run)
+            return answer_with_tools(question, predictions, search, prompt, llm, args.run)
+    records = run_questions(questions, answer)
     if args.limit:
         print("\nSmoke test: nothing saved, but these answers are cached for the full run")
         return

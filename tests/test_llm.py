@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from openai.types.chat import ChatCompletion
 
 from cfi import config
 from cfi import llm as llm_module
@@ -71,6 +72,26 @@ def test_max_tokens_is_sent_only_when_set(settings):
     llm.complete_json("system", "review", max_tokens=50)
     assert "max_tokens" not in llm.client.requests[0]  # keeps the cache keys of earlier experiments
     assert llm.client.requests[1]["max_tokens"] == 50
+
+
+def test_chat_keeps_the_whole_message_including_gemini_signatures(settings):
+    """Real openai types: `extra_content` is not in the OpenAI format, and Gemini rejects a turn without it."""
+    reply = {"role": "assistant", "content": None, "tool_calls": [
+        {"id": "c1", "type": "function", "function": {"name": "summary", "arguments": "{}"},
+         "extra_content": {"google": {"thought_signature": "abc"}}}]}
+    completion = ChatCompletion.model_validate({
+        "id": "x", "object": "chat.completion", "created": 0, "model": "m",
+        "choices": [{"index": 0, "finish_reason": "tool_calls", "message": reply}],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12}})
+    llm = make_llm()
+    llm.client.chat.completions.create = lambda **request: completion
+    messages = [{"role": "user", "content": "Question"}]
+    first = llm.chat(messages, tools=[])
+    assert first["tool_calls"][0]["extra_content"] == {"google": {"thought_signature": "abc"}}
+    again = make_llm()  # reads it back from the cache file
+    assert again.chat(messages, tools=[]) == first
+    assert again.last_meta["cached"] and again.last_meta["input_tokens"] == 10
+    assert again.client.requests == []
 
 
 def test_cache_survives_a_new_client(settings):

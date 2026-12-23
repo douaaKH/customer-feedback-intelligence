@@ -67,7 +67,7 @@ without a clear need.
   Tests use `create_app(data, rank=False)` or a fake rank, never the API.
 - CI (2026-12-21): `.github/workflows/ci.yml` runs `ruff check` and `pytest` on every push and PR, with
   no secrets and no `data/`. New tests must pass without `.env` or data files (skip if a real file is needed).
-- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), prompt `qa_v1` written and systems A and B built (2026-12-23); A run and auto-checked on dev (status 20/20, counts match gold 1/14), so `qa_v1` is frozen; B not run, C not built: guardrails `docs/experiments.md` §14, evaluation design §15. Systems
+- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), prompt `qa_v1` written and systems A, B and C built (2026-12-23); all run and auto-checked on dev, so `qa_v1` is frozen; next: blind grading by the owner: guardrails `docs/experiments.md` §14, evaluation design §15. Systems
   A full context, B RAG (search top 10), C tool use (`summary`, `reviews_by_tag` max 20, `search`; max 5 calls),
   same JSON output `{status: answered|no_answer|off_topic, claims: [{text, review_ids, counts}]}`, max 5 claims,
   each backed by `review_ids` (max 5 per claim), `counts` or both;
@@ -142,7 +142,7 @@ uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [
 uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-price X --output-price Y]
 uv run python -m cfi.predictions          # final predictions file for the UI (all 256 reviews)
 uv run python -m cfi.search index         # embed all reviews once (search by meaning in the app)
-uv run python -m cfi.qa_run --system full|rag --prompt qa_v1 [--split dev|test] [--limit N] [--run N]   # answers -> data/processed/
+uv run python -m cfi.qa_run --system full|rag|tools --prompt qa_v1 [--split dev|test] [--limit N] [--run N]   # answers -> data/processed/
 uv run python -m cfi.qa_eval --system full|rag|tools --prompt qa_v1 [--split dev|test] [--input-price X --output-price Y]
 uv run python -m cfi.qa_grading create|export --prompt qa_v1 [--split dev|test]   # blind grading sheet
 uv run uvicorn cfi.app:app --reload       # app at http://localhost:8000 (/docs to explore)
@@ -176,7 +176,8 @@ uv run pytest
 | `eval/qa_questions.csv` | QA eval questions: qa_id, split, type (overall/aspect/specific/no_answer/off_topic/injection), language, expected_status, gold_source, key_facts |
 | `src/cfi/qa.py` | QA answer format: `parse_answer()`, limits, count keys, the record each system must save per question, run file names. Systems are named `full` (A), `rag` (B), `tools` (C) |
 | `prompts/qa_v1.md`, `prompts/qa_v1_{full,rag,tools}.md` | Shared QA rules, and the one part that differs: how each system gets its reviews (replaces `{{ACCESS}}`) |
-| `src/cfi/qa_run.py` | Runs a QA system on the question set and saves one record per question (`full` and `rag` so far) |
+| `src/cfi/qa_run.py` | Runs a QA system on the question set and saves one record per question; holds `full` and `rag` |
+| `src/cfi/qa_tools.py` | System C: tool schemas, the read-only tools over stored predictions, the loop (max 5 tool calls) and the log of what the model received. Assistant messages go back whole: Gemini needs its `thought_signature` |
 | `src/cfi/qa_eval.py` | Automatic QA checks per question and overall (status, citations, recall with best possible, counts vs tool and vs gold, latency, tokens) → `eval/results/*_qa_*.json` |
 | `src/cfi/qa_grading.py` | Blind Excel grading sheet (`eval/*_qa_*_labeling.xlsx`, gitignored; key in `data/processed/`) → `eval/*_qa_*_grades.csv` |
 | `src/cfi/search_eval.py` | nDCG@10, recall@10, MRR per query, strict and lenient, per language and style → `eval/results/*_search_*.json` |

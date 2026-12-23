@@ -27,6 +27,10 @@ STATUSES = ["answered", "no_answer", "off_topic"]
 MAX_CLAIMS = 5
 MAX_REVIEW_IDS = 5  # per claim: examples to check, not the full list
 
+# Cost limit per reply (§14). Five short claims need a few hundred tokens; the rest leaves room for thinking.
+MAX_OUTPUT_TOKENS = 2000
+TOP_K = 10  # reviews returned by one search, the cut-off used to evaluate search (§10)
+
 # What a claim may count: all reviews, a sentiment, a topic with its polarity, or a topic either way.
 COUNT_KEYS = {"total", *SENTIMENTS, *TOPICS, *(f"{t}{sign}" for t in TOPICS for sign in "+-")}
 

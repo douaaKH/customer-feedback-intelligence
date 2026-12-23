@@ -44,6 +44,32 @@ class LLM:
         if max_tokens:  # only when set, so that existing cache keys stay valid
             request["max_tokens"] = max_tokens
 
+        entry = self._send(request, run)
+        return json.loads(entry["text"])
+
+    def chat(self, messages: list[dict], tools: list[dict], tool_choice: str = "auto", run: int = 1,
+             max_tokens: int | None = None) -> dict:
+        """One turn of a conversation with tools. Returns the model's whole message, as a dict.
+
+        It holds either `tool_calls` (the tools it asks for; running them is the caller's job) or the final
+        JSON in `content`. To continue, append it unchanged to `messages`: Gemini puts a signature in each
+        tool call (`extra_content`) and rejects the next turn if it is missing.
+        """
+        request = {
+            "model": self.model,
+            "messages": messages,
+            "tools": tools,
+            "tool_choice": tool_choice,
+            "response_format": {"type": "json_object"},
+        }
+        if config.LLM_REASONING_EFFORT:
+            request["reasoning_effort"] = config.LLM_REASONING_EFFORT
+        if max_tokens:
+            request["max_tokens"] = max_tokens
+        return self._send(request, run)["message"]
+
+    def _send(self, request: dict, run: int) -> dict:
+        """The cache entry for a request, calling the API only if it is not cached yet."""
         keyed = request if run == 1 else {**request, "run": run}
         key = hashlib.sha256(json.dumps(keyed, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         cached = key in self._cache
@@ -53,10 +79,10 @@ class LLM:
             response = self.client.chat.completions.create(**request)
             latency = time.perf_counter() - start
             usage = response.usage.model_dump() if response.usage else None
-            self._store(key, response.choices[0].message.content or "", usage, latency)
+            self._store(key, response.choices[0].message, usage, latency, whole="tools" in request)
         entry = self._cache[key]
         self.last_meta = {"cached": cached, **usage_summary(entry.get("usage")), "latency_s": entry.get("latency_s")}
-        return json.loads(entry["text"])
+        return entry
 
     def _throttle(self) -> None:
         wait = self._last_call + self.min_interval - time.monotonic()
@@ -70,8 +96,11 @@ class LLM:
         with CACHE_PATH.open(encoding="utf-8") as f:
             return {entry["key"]: entry for entry in map(json.loads, f)}
 
-    def _store(self, key: str, text: str, usage: dict | None, latency: float) -> None:
-        entry = {"key": key, "model": self.model, "text": text, "usage": usage, "latency_s": round(latency, 3)}
+    def _store(self, key: str, message, usage: dict | None, latency: float, whole: bool) -> None:
+        entry = {"key": key, "model": self.model, "text": message.content or "", "usage": usage,
+                 "latency_s": round(latency, 3)}
+        if whole:  # conversations with tools need more than the text (see chat)
+            entry["message"] = message.model_dump(exclude_none=True)
         self._cache[key] = entry
         CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
         with CACHE_PATH.open("a", encoding="utf-8") as f:

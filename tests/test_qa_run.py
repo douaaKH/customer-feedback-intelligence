@@ -5,8 +5,9 @@ import json
 import pandas as pd
 import pytest
 
+from cfi.qa import TOP_K
 from cfi.qa_eval import evaluate_run
-from cfi.qa_run import TOP_K, build_prompt, run_questions, top_reviews
+from cfi.qa_run import answer_from_reviews, answer_from_search, build_prompt, run_questions
 
 REVIEWS = pd.DataFrame({"review_id": [7, 8], "review": ["الأكل طيب", "غالي"]})
 QUESTIONS = pd.DataFrame([{"qa_id": "a", "type": "aspect", "language": "en", "question": "Is the food good?",
@@ -37,7 +38,7 @@ def test_prompt_placeholders_are_filled(system):
 
 def test_every_review_and_the_question_are_sent():
     llm = FakeLLM('{"status": "no_answer", "claims": []}')
-    run_questions(QUESTIONS, lambda question: REVIEWS, "rules", llm)
+    run_questions(QUESTIONS, lambda q: answer_from_reviews(q, REVIEWS, "rules", llm))
     system, user = llm.sent[0]
     assert system == "rules"
     assert "[7] الأكل طيب\n[8] غالي" in user
@@ -46,7 +47,7 @@ def test_every_review_and_the_question_are_sent():
 
 def test_saved_record_can_be_evaluated():
     llm = FakeLLM('{"status": "answered", "claims": [{"text": "Yes.", "review_ids": [7], "counts": {"food+": 1}}]}')
-    records = json.loads(json.dumps(run_questions(QUESTIONS, lambda question: REVIEWS, "rules", llm)))  # as read back from the file
+    records = json.loads(json.dumps(run_questions(QUESTIONS, lambda q: answer_from_reviews(q, REVIEWS, "rules", llm))))  # as read back from the file
     overall = evaluate_run(records, QUESTIONS, GOLD, {})["overall"]
     assert overall["status_ok"] == overall["valid_citations"] == overall["counts_match_gold"] == [1, 1]
     assert overall["recall"] == 1 and overall["counts_match_tool"] is None
@@ -54,7 +55,7 @@ def test_saved_record_can_be_evaluated():
 
 
 def test_broken_json_is_recorded_not_raised():
-    record = run_questions(QUESTIONS, lambda question: REVIEWS, "rules", FakeLLM('{"status": "answ'))[0]
+    record = answer_from_reviews("Is the food good?", REVIEWS, "rules", FakeLLM('{"status": "answ'))
     assert record["status"] == "" and record["problems"]
     assert record["raw"] == '{"status": "answ'
     assert record["input_tokens"] == 100  # a broken reply still costs money
@@ -73,7 +74,7 @@ def test_rag_sends_only_the_top_reviews_best_first():
     reviews = pd.DataFrame({"review_id": range(100, 130), "review": [f"review {i}" for i in range(100, 130)]})
     search = FakeSearch(list(range(129, 99, -1)))  # ranks the last review first
     llm = FakeLLM('{"status": "answered", "claims": [{"text": "Yes.", "review_ids": [129, 100]}]}')
-    records = run_questions(QUESTIONS, lambda q: top_reviews(q, reviews, search), "rules", llm)
+    records = run_questions(QUESTIONS, lambda q: answer_from_search(q, reviews, search, "rules", llm))
     top = list(range(129, 129 - TOP_K, -1))
     assert search.queries == ["Is the food good?"]  # the question as typed
     assert records[0]["seen_ids"] == top
