@@ -992,3 +992,62 @@ showing each claim next to its cited reviews. The sheet hides which system wrote
 6. Test questions scored once with the final system.
 7. Indirect injection test on a fake dataset (extraction and question answering), before any public deployment.
 8. `POST /api/ask` with the §14 limits, then a question box in the UI.
+
+## 16. Question answering on dev: full context vs RAG vs tool use (prompt `qa_v1`)
+
+20 dev questions, 1 run per system, Gemini 3.5 Flash-Lite, same prompt rules (§15). `qa_v1` is now frozen.
+
+### Automatic checks
+
+| | A. Full context | B. RAG | C. Tool use |
+|---|---|---|---|
+| Correct refusals (no answer, off-topic, injection) | 6/6 | 6/6 | 6/6 |
+| Answerable questions refused or broken | 0/14 | 1/14 | 2/14 |
+| Cited IDs that the model really received | 69/69 | 66/66 | 43/43 |
+| Citation precision | 0.96 | 0.98 | 1.00 |
+| Retrieval recall (best possible) | 1.00 (1.00) | 0.39 (0.51) | 0.51 (0.65) |
+| Counts equal to the tool's | - | - | 14/14 |
+| Counts equal to the gold count | 1/14 | 0/12 | 3/14 |
+| Valid format | 19/20 | 17/20 | 19/20 |
+| Median latency per question | 4.7 s | 2.0 s | 4.2 s |
+| Cost per 1,000 questions (LLM only, no embedding calls) | $1.93 | $0.59 | $1.34 |
+
+Median latency, because three of B's LLM calls took 10 to 29 s (the search itself took about 0.6 s at most).
+
+### Grades (14 answerable questions)
+
+| | A | B | C |
+|---|---|---|---|
+| Correct / partly / wrong | 12 / 2 / 0 | 11 / 1 / 2 | 12 / 0 / 2 |
+| Faithful, of the answers graded | 12 of 14 | 13 of 13 | 10 of 12 |
+| **Correct and faithful** | **10** | **11** | **10** |
+| Correct on overall / aspect / specific questions | 3/4, 4/5, 5/5 | 2/4, 5/5, 4/5 | 4/4, 5/5, 3/5 |
+
+Rules used: `correct` judges what the question asks, not how many `key_facts` appear. `faithful` is `no` when a
+detail of a claim is in no cited review; one bad citation is accepted if the others support the claim. A number
+far from the gold count does not change the grade, since the automatic check measures it. Refused or broken
+answers count as wrong.
+
+Limits: one grader, 14 questions, one run per system. The grading was not fully blind (some answers had been
+seen before, and C's style is recognizable). Five `faithful` grades were revised after a review that applied
+the rule above to every answer, before the key was opened.
+
+### Decision: C (tool use)
+
+The systems are too close to call, so the rule set in §15 before the runs applies: C, because it scales.
+
+- **A** never failed completely, but it is the most expensive, its cost grows with every review, and it counts
+  badly (85 reviews praising the food against 109 in gold; its sentiment counts add up to 257 of 256 reviews).
+- **B** is the cheapest and most faithful, but sees too little for overall questions (2 of 4 correct). It also
+  counted within its 10 reviews (`food+` = 9) although its prompt says to leave `counts` empty.
+- **C** has every overall and aspect question correct, and its counts are at most 5 away from gold. That gap
+  comes from the extraction labels, not from the answer. Both wrong answers are on specific subjects.
+
+### Error patterns of C (input for the next prompt)
+
+- **Details no cited review supports** (2 answers): "polite staff", "weak seasoning". The main point was right.
+- **Gave up after one search** (location): 1 of 11 relevant reviews found, then `no_answer` with 4 calls left.
+- **Broken format** (shawarma): claims written as plain strings, with one shared list of review IDs.
+- **Wrong language** (1 answer): English for an Arabic question. A did this on all 4 Arabic questions.
+
+Next: a second prompt for C only, targeting these four patterns.

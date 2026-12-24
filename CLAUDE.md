@@ -67,7 +67,7 @@ without a clear need.
   Tests use `create_app(data, rank=False)` or a fake rank, never the API.
 - CI (2026-12-21): `.github/workflows/ci.yml` runs `ruff check` and `pytest` on every push and PR, with
   no secrets and no `data/`. New tests must pass without `.env` or data files (skip if a real file is needed).
-- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), prompt `qa_v1` written and systems A, B and C built (2026-12-23); all run and auto-checked on dev, so `qa_v1` is frozen; next: blind grading by the owner: guardrails `docs/experiments.md` §14, evaluation design §15. Systems
+- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), prompt `qa_v1` written and systems A, B and C built (2026-12-23); run and graded on dev (2026-12-24, §16): correct and faithful A 10, B 11, C 10 of 14, too close to call, so **C (tool use) is chosen** by the pre-set rule; `qa_v1` is frozen; next: `qa_v2` for C only (unsupported details, second search before `no_answer`, claim format, answer language): guardrails `docs/experiments.md` §14, evaluation design §15. Systems
   A full context, B RAG (search top 10), C tool use (`summary`, `reviews_by_tag` max 20, `search`; max 5 calls),
   same JSON output `{status: answered|no_answer|off_topic, claims: [{text, review_ids, counts}]}`, max 5 claims,
   each backed by `review_ids` (max 5 per claim), `counts` or both;
@@ -94,7 +94,7 @@ without a clear need.
    vs one API and one local embedding model, one embedding per review. Choices on dev queries, test queries
    scored once. Vectors in a numpy file, no vector DB. The relevant-review IDs carry over to the QA eval set.
 8. **Next: question answering** (plan in `docs/experiments.md` §15): question set and shared code
-   (parser, code metrics, grading sheet) done; now A, B, C on dev, choose, improve the chosen prompt,
+   (parser, code metrics, grading sheet) done; A, B, C compared on dev and C chosen (§16); now improve C's prompt (max 3 versions),
    test once, indirect injection test; `POST /api/ask` with the §14 limits before any public deployment since each call costs money.
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
