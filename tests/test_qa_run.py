@@ -29,7 +29,8 @@ class FakeLLM:
         return json.loads(self.reply)
 
 
-@pytest.mark.parametrize("system, name", [("full", "qa_v1"), ("rag", "qa_v1"), ("tools", "qa_v1"), ("tools", "qa_v2")])
+@pytest.mark.parametrize("system, name", [("full", "qa_v1"), ("rag", "qa_v1"), ("tools", "qa_v1"), ("tools", "qa_v2"),
+                                          ("tools", "qa_v3")])
 def test_prompt_placeholders_are_filled(system, name):
     prompt = build_prompt(system, name)
     assert "{{" not in prompt
