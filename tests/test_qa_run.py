@@ -29,9 +29,9 @@ class FakeLLM:
         return json.loads(self.reply)
 
 
-@pytest.mark.parametrize("system", ["full", "rag", "tools"])
-def test_prompt_placeholders_are_filled(system):
-    prompt = build_prompt(system, "qa_v1")
+@pytest.mark.parametrize("system, name", [("full", "qa_v1"), ("rag", "qa_v1"), ("tools", "qa_v1"), ("tools", "qa_v2")])
+def test_prompt_placeholders_are_filled(system, name):
+    prompt = build_prompt(system, name)
     assert "{{" not in prompt
     assert '"status": "answered"' in prompt  # the JSON example is intact
 
