@@ -1051,3 +1051,60 @@ The systems are too close to call, so the rule set in §15 before the runs appli
 - **Wrong language** (1 answer): English for an Arabic question. A did this on all 4 Arabic questions.
 
 Next: a second prompt for C only, targeting these four patterns.
+
+## 17. Improving system C on dev: `qa_v2` and `qa_v3`
+
+Same 20 dev questions, 1 run per prompt, Gemini 3.5 Flash-Lite. Rule set before the `qa_v2` run and used for both:
+keep a new prompt only if **at least 11 of 14 answers are correct and faithful** (`qa_v1` has 10) and all 6 refusals
+are right.
+
+### What changed
+
+- **`qa_v2`** targets the four patterns of §16: every detail must be in a cited review, at least two searches before
+  `no_answer`, each claim its own object, answer in the language of the question. The JSON example lost "several of
+  them mention friendly staff", which may have caused the unsupported "polite staff".
+- **`qa_v3`** keeps these and adds: give the reasons and not only a number (also shown in the JSON example), search
+  for complaints too when asked how good something specific is, do not use a topic count for one detail, and the
+  language rule repeated at the end.
+
+### Results
+
+| | `qa_v1` | `qa_v2` | `qa_v3` |
+|---|---|---|---|
+| Correct / partly / wrong | 12 / 0 / 2 | 9 / 4 / 1 | 12 / 1 / 1 |
+| Faithful, of the answers graded | 10 of 12 | 13 of 13 | 13 of 13 |
+| **Correct and faithful** | **10** | **9** | **12** |
+| Correct refusals | 6/6 | 6/6 | 6/6 |
+| Answerable questions refused or broken | 2/14 | 1/14 | 1/14 |
+| Citation precision | 1.00 | 0.93 | 0.98 |
+| Retrieval recall (best possible) | 0.51 (0.65) | 0.55 (0.68) | 0.54 (0.67) |
+| Median latency per question | 4.2 s | 3.0 s | 4.6 s |
+| Cost per 1,000 questions (LLM only) | $1.34 | $1.59 | $1.83 |
+
+In all three, every cited ID was a review the model had received and every count was equal to the tool's. The best
+possible recall changes because C decides how many reviews it reads.
+
+- **`qa_v2` not kept.** It removed the unsupported details, but often by giving no details: "104 reviews praise the
+  food." Three of its four "partly" grades are for this or for a missing side; the fourth is a count of all place
+  complaints (22) given as "crowded or small" (19). One answer (delivery) was invalid JSON.
+- **`qa_v3` kept and frozen.** The reasons are back and still supported. It is the last version (at most 3, §15).
+
+### Grading standard (also for the test questions)
+
+"How is X?" needs both praise and complaints if both exist, otherwise `partly`. "Do they have X?" only needs the
+yes or no. One `qa_v3` grade (food) was changed from `correct` to `partly` after grading, to follow the standard
+already used for the `qa_v2` shawarma answer. The decision is the same with either grade.
+
+### Known limits of `qa_v3`
+
+- **Language:** one of the four Arabic questions that should be answered (what customers like most) got an English
+  answer with all three prompts.
+- **Location:** found with `qa_v2` only. `qa_v3` searched twice with close wordings, then answered `no_answer`.
+- **A refusal without searching:** "can I pay by card" got the right `no_answer` with 0 tool calls, although the prompt
+  asks for two searches. It passes the check, but nothing the model read supports it.
+- **One side missing:** the food answer leaves out the complaints.
+
+These scores are probably optimistic: the prompts were improved on these same 14 questions, with one run each, and
+the grader knew which version was graded. The test questions give the fair score.
+
+Next: retry once in the code when the JSON is invalid, then score the 20 test questions once.

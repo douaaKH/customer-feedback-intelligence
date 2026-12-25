@@ -67,7 +67,7 @@ without a clear need.
   Tests use `create_app(data, rank=False)` or a fake rank, never the API.
 - CI (2026-12-21): `.github/workflows/ci.yml` runs `ruff check` and `pytest` on every push and PR, with
   no secrets and no `data/`. New tests must pass without `.env` or data files (skip if a real file is needed).
-- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), prompt `qa_v1` written and systems A, B and C built (2026-12-23); run and graded on dev (2026-12-24, §16): correct and faithful A 10, B 11, C 10 of 14, too close to call, so **C (tool use) is chosen** by the pre-set rule; `qa_v1` is frozen; next: `qa_v2` for C only (unsupported details, second search before `no_answer`, claim format, answer language): guardrails `docs/experiments.md` §14, evaluation design §15. Systems
+- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), prompt `qa_v1` written and systems A, B and C built (2026-12-23); run and graded on dev (2026-12-24, §16): correct and faithful A 10, B 11, C 10 of 14, too close to call, so **C (tool use) is chosen** by the pre-set rule; `qa_v1` is frozen. C's prompt improved on dev (2026-12-25, §17): correct and faithful `qa_v1` 10, `qa_v2` 9 (not kept), **`qa_v3` 12 of 14: final, frozen prompt**, no further prompt iteration. Known limits: English answer to an Arabic question, location not found, one refusal without searching. Grading: "How is X?" needs both sides, "Do they have X?" only yes/no. Next: one retry on invalid JSON in the code, then test questions once. Guardrails `docs/experiments.md` §14, evaluation design §15. Systems
   A full context, B RAG (search top 10), C tool use (`summary`, `reviews_by_tag` max 20, `search`; max 5 calls),
   same JSON output `{status: answered|no_answer|off_topic, claims: [{text, review_ids, counts}]}`, max 5 claims,
   each backed by `review_ids` (max 5 per claim), `counts` or both;
@@ -94,7 +94,7 @@ without a clear need.
    vs one API and one local embedding model, one embedding per review. Choices on dev queries, test queries
    scored once. Vectors in a numpy file, no vector DB. The relevant-review IDs carry over to the QA eval set.
 8. **Next: question answering** (plan in `docs/experiments.md` §15): question set and shared code
-   (parser, code metrics, grading sheet) done; A, B, C compared on dev and C chosen (§16); now improve C's prompt (max 3 versions),
+   (parser, code metrics, grading sheet) done; A, B, C compared on dev and C chosen (§16); C's prompt improved and frozen (`qa_v3`, §17); now retry on invalid JSON,
    test once, indirect injection test; `POST /api/ask` with the §14 limits before any public deployment since each call costs money.
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
@@ -142,9 +142,9 @@ uv run python -m cfi.variation --prompt extract_v4 --runs 3 [--compare PROMPT] [
 uv run python -m cfi.cost --prompt extract_v4 [--model M] [--run N] [--input-price X --output-price Y]
 uv run python -m cfi.predictions          # final predictions file for the UI (all 256 reviews)
 uv run python -m cfi.search index         # embed all reviews once (search by meaning in the app)
-uv run python -m cfi.qa_run --system full|rag|tools --prompt qa_v1 [--split dev|test] [--limit N] [--run N]   # answers -> data/processed/
-uv run python -m cfi.qa_eval --system full|rag|tools --prompt qa_v1 [--split dev|test] [--input-price X --output-price Y]
-uv run python -m cfi.qa_grading create|export --prompt qa_v1 [--split dev|test]   # blind grading sheet
+uv run python -m cfi.qa_run --system full|rag|tools --prompt qa_v3 [--split dev|test] [--limit N] [--run N]   # answers -> data/processed/
+uv run python -m cfi.qa_eval --system full|rag|tools --prompt qa_v3 [--split dev|test] [--input-price X --output-price Y]
+uv run python -m cfi.qa_grading create|export --prompt qa_v3 --systems tools [--split dev|test]   # blind grading sheet
 uv run uvicorn cfi.app:app --reload       # app at http://localhost:8000 (/docs to explore)
 uv run pytest
 ```
@@ -175,7 +175,7 @@ uv run pytest
 | `src/cfi/embed.py` | Embedding models via the OpenAI-compatible endpoint (gemini, bge-m3), batches, rate pacing, cache by text hash in `data/processed/embeddings_{model}.npz` |
 | `eval/qa_questions.csv` | QA eval questions: qa_id, split, type (overall/aspect/specific/no_answer/off_topic/injection), language, expected_status, gold_source, key_facts |
 | `src/cfi/qa.py` | QA answer format: `parse_answer()`, limits, count keys, the record each system must save per question, run file names. Systems are named `full` (A), `rag` (B), `tools` (C) |
-| `prompts/qa_v1.md`, `prompts/qa_v1_{full,rag,tools}.md` | Shared QA rules, and the one part that differs: how each system gets its reviews (replaces `{{ACCESS}}`) |
+| `prompts/qa_v*.md`, `prompts/qa_v1_{full,rag,tools}.md`, `prompts/qa_v{2,3}_tools.md` | Shared QA rules (final: `qa_v3`, system C only), and the one part that differs: how each system gets its reviews (replaces `{{ACCESS}}`) |
 | `src/cfi/qa_run.py` | Runs a QA system on the question set and saves one record per question; holds `full` and `rag` |
 | `src/cfi/qa_tools.py` | System C: tool schemas, the read-only tools over stored predictions, the loop (max 5 tool calls) and the log of what the model received. Assistant messages go back whole: Gemini needs its `thought_signature` |
 | `src/cfi/qa_eval.py` | Automatic QA checks per question and overall (status, citations, recall with best possible, counts vs tool and vs gold, latency, tokens) → `eval/results/*_qa_*.json` |
