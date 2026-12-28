@@ -119,5 +119,20 @@ def test_off_topic_needs_no_tool():
 
 @pytest.mark.parametrize("message", [{"role": "assistant"}, {"role": "assistant", "content": "Sure! {"}])
 def test_broken_final_reply_is_recorded(message):
-    record = answer(ScriptedLLM(message))
-    assert record["status"] == "" and record["problems"]
+    record = answer(ScriptedLLM(message, message))  # exactly one retry: a third call would fail here
+    assert record["status"] == "" and len(record["problems"]) == 2
+
+
+def test_invalid_json_is_asked_for_once_more():
+    llm = ScriptedLLM(calls(ask("search", query="x")), {"role": "assistant", "content": '{"status": "\\u0x"}'},
+                      final(status="answered", claims=[{"text": "Good.", "review_ids": [30], "counts": {}}]))
+    record = answer(llm)
+    assert record["status"] == "answered" and record["claims"][0]["review_ids"] == [30]
+    assert len(record["problems"]) == 1 and record["problems"][0].startswith("retried after invalid JSON")
+    assert llm.sent[2][:-1] == llm.sent[1] and llm.sent[2][-1]["role"] == "user"  # same conversation, one more line
+    assert llm.choices == ["auto", "auto", "none"] and record["input_tokens"] == 300
+
+
+def test_valid_json_is_never_retried():
+    llm = ScriptedLLM(final(status="answered", claims=[]))  # valid JSON with a format problem
+    assert "answered without claims" in answer(llm)["problems"] and len(llm.sent) == 1

@@ -1107,4 +1107,14 @@ already used for the `qa_v2` shawarma answer. The decision is the same with eith
 These scores are probably optimistic: the prompts were improved on these same 14 questions, with one run each, and
 the grader knew which version was graded. The test questions give the fair score.
 
-Next: retry once in the code when the JSON is invalid, then score the 20 test questions once.
+### Before the test
+
+- **Retry on invalid JSON** (in the code, `cfi.qa_tools`): if the final reply is not valid JSON, the model is asked
+  once more. If the second reply is also invalid, the answer counts as broken. A retry stays in `problems`, so the
+  format check still counts it. No `qa_v3` dev answer was invalid JSON, so the dev results do not change.
+- **Keyword filter as a fourth tool: not added, an idea for later.** Keyword search was rejected in §11 for
+  questions as typed, but in C the model writes the query. A plain word filter finds 16 of the 18 reviews about
+  shawarma, while one `search` returns at most 10 reviews. It misses spelling variants (delivery). Adding it means a
+  new prompt, so the test measures `qa_v3` with its three tools.
+
+Next: score the 20 test questions once.
