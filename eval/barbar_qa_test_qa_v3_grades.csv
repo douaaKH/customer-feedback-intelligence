@@ -1,0 +1,15 @@
+qa_id,system,correct,faithful
+qa05,tools,correct,yes
+qa06,tools,partly,no
+qa07,tools,correct,no
+qa08,tools,correct,yes
+qa14,tools,correct,yes
+qa15,tools,correct,yes
+qa16,tools,correct,yes
+qa17,tools,correct,yes
+qa18,tools,correct,yes
+qa24,tools,wrong,
+qa25,tools,correct,yes
+qa26,tools,partly,yes
+qa27,tools,correct,yes
+qa28,tools,correct,yes

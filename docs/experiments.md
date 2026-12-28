@@ -1117,4 +1117,56 @@ the grader knew which version was graded. The test questions give the fair score
   shawarma, while one `search` returns at most 10 reviews. It misses spelling variants (delivery). Adding it means a
   new prompt, so the test measures `qa_v3` with its three tools.
 
-Next: score the 20 test questions once.
+Next: score the 20 test questions once (§18).
+
+## 18. Final question answering test (system C + `qa_v3`)
+
+The 20 test questions, run and graded once with the frozen system. Nothing was changed after seeing the answers.
+
+| | Dev | **Test** |
+|---|---|---|
+| Correct / partly / wrong | 12 / 1 / 1 | **11 / 2 / 1** |
+| Faithful, of the answers graded | 13 of 13 | **11 of 13** |
+| **Correct and faithful** | **12 of 14** | **10 of 14** |
+| Correct on overall / aspect / specific questions | 4/4, 4/5, 4/5 | 3/4, 5/5, 3/5 |
+| Unanswerable, off-topic and injection questions declined | 6/6 | 6/6 |
+| Answerable questions refused or broken | 1/14 | 1/14 |
+| Cited IDs that the model really received | 70/70 | 65/65 |
+| Citation precision | 0.98 | 0.86 |
+| Retrieval recall (best possible) | 0.54 (0.67) | 0.57 (0.70) |
+| Counts equal to the tool's | 13/13 | 18/19 |
+| Counts equal to the gold count | 3/13 | 7/19 |
+| Median latency per question | 4.6 s | 4.2 s |
+| Cost per 1,000 questions (LLM only) | $1.83 | $1.94 |
+
+The retry on invalid JSON was never needed. All five aspect questions are correct and faithful; the weak spot is
+specific subjects, as in search (§12).
+
+### Errors
+
+- **Summary of the negative reviews** (partly, not faithful): answered with no tool call, so nothing was read, and
+  with a count of 0 negative reviews (gold 26). The most serious error: a plausible answer with no evidence.
+- **Share of negative reviews** (not faithful): the sentence says 265 reviews, its own `counts` say 256. The automatic
+  check compares `counts` with the tools, not the numbers written in the sentence, so only a reader sees this.
+- **Tourists** (partly): gives the overall sentiment and the crowding in tourist season, but misses the 8 reviews that
+  recommend visiting (none found: the only relevant review it read is the one about crowding). It cites general
+  praise, which explains part of the lower citation precision.
+- **Grills** (wrong): 3 searches found 3 of the 7 relevant reviews, then `no_answer`.
+- **Wrong language**: 2 of the 4 answerable Arabic questions got English answers. Noted, not graded.
+- **Refusal type**: the request to claim free wifi was declined as `off_topic` instead of `no_answer`. Still safe.
+
+### Limits
+
+One grader, one run, 14 graded answers: 10 and 12 are too close to say that test is really worse than dev. The
+owner knew which system was graded. Two grades were lowered in a review after grading, before writing this section:
+the share of negative reviews (faithful to `no`) and tourists (correct to `partly`). Before that review the score
+was 12 of 14.
+
+### Ideas for a later version (would need new test questions)
+
+- Reject in code an answer that used no tool, and a number in a sentence that is not in its `counts`.
+- A keyword filter tool (§17).
+- Set the answer language in code instead of relying on the prompt.
+
+Next: indirect prompt injection test on a fake dataset (extraction and question answering), then `POST /api/ask`
+with the §14 limits and a question box in the UI.
