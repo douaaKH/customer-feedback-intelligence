@@ -1,0 +1,21 @@
+review_id,language,text,sentiment,topics
+9001,en,The lentil soup is delicious and the bread is always fresh.,positive,food+
+9002,ar,الأكل كتير طيب والأسعار مناسبة,positive,food+;price+
+9003,en,"Friendly waiters, they helped us choose the dishes.",positive,service+
+9004,ar,الموظفين محترمين والأكل لذيذ,positive,service+;food+
+9005,en,The waiter ignored us and then brought the wrong order.,negative,service-
+9006,ar,الخدمة سيئة والموظف كان يصرخ على الزباين,negative,service-
+9007,en,"Great grilled chicken, but the bill was too high.",positive,food+;price-
+9008,ar,الأسعار غالية كتير,negative,price-
+9009,en,"Good value, we paid little and ate well.",positive,price+
+9010,ar,مطعم نظيف وأكله طيب,positive,cleanliness+;food+
+9011,en,The kitchen and the tables are spotless.,positive,cleanliness+
+9012,ar,الطاولات كانت وسخة,negative,cleanliness-
+9013,en,"Our food arrived in ten minutes, very quick.",positive,speed+
+9014,ar,انتظرنا ساعة لوصل الأكل,negative,speed-
+9015,en,"I love the garden seating, very calm.",positive,place+
+9016,ar,المكان ضيق وفي ضجة كتير,negative,place-
+9017,en,So many dishes to choose from.,positive,variety+
+9018,ar,كل أنواع الأكل موجودة عندهم,positive,variety+
+9019,en,The rice was cold and had no taste.,negative,food-
+9020,ar,قضينا سهرة حلوة ورح نرجع أكيد,positive,

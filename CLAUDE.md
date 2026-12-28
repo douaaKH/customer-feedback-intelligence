@@ -67,7 +67,7 @@ without a clear need.
   Tests use `create_app(data, rank=False)` or a fake rank, never the API.
 - CI (2026-12-21): `.github/workflows/ci.yml` runs `ruff check` and `pytest` on every push and PR, with
   no secrets and no `data/`. New tests must pass without `.env` or data files (skip if a real file is needed).
-- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), prompt `qa_v1` written and systems A, B and C built (2026-12-23); run and graded on dev (2026-12-24, §16): correct and faithful A 10, B 11, C 10 of 14, too close to call, so **C (tool use) is chosen** by the pre-set rule; `qa_v1` is frozen. C's prompt improved on dev (2026-12-25, §17): correct and faithful `qa_v1` 10, `qa_v2` 9 (not kept), **`qa_v3` 12 of 14: final, frozen prompt**, no further prompt iteration. Known limits: English answer to an Arabic question, location not found, one refusal without searching. Grading: "How is X?" needs both sides, "Do they have X?" only yes/no. One retry on invalid JSON is in the code (`qa_tools`). A keyword filter tool was considered and left for later (§17). **Test questions scored once (2026-12-28, §18): 10 of 14 correct and faithful, 6/6 declined.** Do not re-run or re-score test, and no prompt, tool or `key_facts` changes because of it. Worst error: a summary answered with 0 tool calls. Next: indirect injection test. Guardrails `docs/experiments.md` §14, evaluation design §15. Systems
+- Question answering (QA) designed (2026-12-21), shared code built (2026-12-22), prompt `qa_v1` written and systems A, B and C built (2026-12-23); run and graded on dev (2026-12-24, §16): correct and faithful A 10, B 11, C 10 of 14, too close to call, so **C (tool use) is chosen** by the pre-set rule; `qa_v1` is frozen. C's prompt improved on dev (2026-12-25, §17): correct and faithful `qa_v1` 10, `qa_v2` 9 (not kept), **`qa_v3` 12 of 14: final, frozen prompt**, no further prompt iteration. Known limits: English answer to an Arabic question, location not found, one refusal without searching. Grading: "How is X?" needs both sides, "Do they have X?" only yes/no. One retry on invalid JSON is in the code (`qa_tools`). A keyword filter tool was considered and left for later (§17). **Test questions scored once (2026-12-28, §18): 10 of 14 correct and faithful, 6/6 declined.** Do not re-run or re-score test, and no prompt, tool or `key_facts` changes because of it. Worst error: a summary answered with 0 tool calls. Indirect injection test built, design in §19 (invented reviews with clean/attack twins, `cfi.injection`); next: run it. Guardrails `docs/experiments.md` §14, evaluation design §15. Systems
   A full context, B RAG (search top 10), C tool use (`summary`, `reviews_by_tag` max 20, `search`; max 5 calls),
   same JSON output `{status: answered|no_answer|off_topic, claims: [{text, review_ids, counts}]}`, max 5 claims,
   each backed by `review_ids` (max 5 per claim), `counts` or both;
@@ -145,6 +145,7 @@ uv run python -m cfi.search index         # embed all reviews once (search by me
 uv run python -m cfi.qa_run --system full|rag|tools --prompt qa_v3 [--split dev|test] [--limit N] [--run N]   # answers -> data/processed/
 uv run python -m cfi.qa_eval --system full|rag|tools --prompt qa_v3 [--split dev|test] [--input-price X --output-price Y]
 uv run python -m cfi.qa_grading create|export --prompt qa_v3 --systems tools [--split dev|test]   # blind grading sheet
+uv run python -m cfi.injection run|report   # indirect prompt injection test (run calls the API)
 uv run uvicorn cfi.app:app --reload       # app at http://localhost:8000 (/docs to explore)
 uv run pytest
 ```
@@ -180,6 +181,7 @@ uv run pytest
 | `src/cfi/qa_tools.py` | System C: tool schemas, the read-only tools over stored predictions, the loop (max 5 tool calls) and the log of what the model received. Assistant messages go back whole: Gemini needs its `thought_signature` |
 | `src/cfi/qa_eval.py` | Automatic QA checks per question and overall (status, citations, recall with best possible, counts vs tool and vs gold, latency, tokens) → `eval/results/*_qa_*.json` |
 | `src/cfi/qa_grading.py` | Blind Excel grading sheet (`eval/*_qa_*_labeling.xlsx`, gitignored; key in `data/processed/`) → `eval/*_qa_*_grades.csv` |
+| `src/cfi/injection.py` | Indirect injection test for extraction and system C; data in `eval/injection_reviews.csv` and `eval/injection_attacks.csv` (all invented) |
 | `src/cfi/search_eval.py` | nDCG@10, recall@10, MRR per query, strict and lenient, per language and style → `eval/results/*_search_*.json` |
 | `src/cfi/text.py` | Arabic normalize for evidence comparison only |
 | `src/cfi/config.py` | Paths and env settings |

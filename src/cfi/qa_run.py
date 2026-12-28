@@ -27,11 +27,11 @@ from cfi.qa_tools import answer_with_tools
 from cfi.search import cached_index
 
 
-def build_prompt(system: str, prompt_name: str) -> str:
+def build_prompt(system: str, prompt_name: str, business: str = config.BUSINESS) -> str:
     """The shared rules, with the text that tells this system how it gets the reviews."""
     # str.replace, not str.format: the prompt contains JSON braces
     return (load_prompt(prompt_name)
-            .replace("{{BUSINESS}}", config.BUSINESS)
+            .replace("{{BUSINESS}}", business)
             .replace("{{ACCESS}}", load_prompt(f"{prompt_name}_{system}").strip()))
 
 
