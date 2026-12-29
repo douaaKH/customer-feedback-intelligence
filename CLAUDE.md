@@ -77,7 +77,7 @@ without a clear need.
   chosen one. Recall reported for all answerable questions with its best possible score. Arabizi left for later.
 - Question box built (2026-12-29, §20): page `/ask` and `POST /api/ask` (POST only), system C + `qa_v3` behind limits (200 characters; 5/minute
   and 20/day per IP; 200/day in total) and checks (claims with wrong evidence are removed; none left = `unverified`). Counters and saved
-  answers in memory only; `LLM(live=True)` and `cached_index(save=False)` never write to the caches. Next: the owner tries it in the browser.
+  answers in memory only; `LLM(live=True)` and `cached_index(save=False)` never write to the caches. Tried in the browser by the owner; README updated. Next: decide on deployment.
 - OCLAR is CC BY 4.0 (credited in README). README screenshots in
   `docs/images/` (headless Edge, 2x). Project paused 2026-12-14 while the owner applies for jobs.
 
@@ -97,7 +97,7 @@ without a clear need.
    scored once. Vectors in a numpy file, no vector DB. The relevant-review IDs carry over to the QA eval set.
 8. **Next: question answering** (plan in `docs/experiments.md` §15): question set and shared code
    (parser, code metrics, grading sheet) done; A, B, C compared on dev and C chosen (§16); C's prompt improved and frozen (`qa_v3`, §17), retry on invalid JSON added; test
-   scored once (§18); indirect injection test done (§19); `POST /api/ask` with the §14 limits and the question box built (§20); next: the owner tries it in the browser, then README and the deployment decision.
+   scored once (§18); indirect injection test done (§19); `POST /api/ask` with the §14 limits and the question box done (§20); next: the deployment decision.
 
 Do not score the test split until frozen. Do not put test reviews into prompts as examples.
 

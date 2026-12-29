@@ -5,7 +5,8 @@
 AI-powered analysis of Lebanese Arabic customer reviews: LLM-based sentiment and topic
 extraction with verbatim evidence, evaluated against hand labels on a blind test split, and served
 in a small web app, plus multilingual semantic search (English, Arabic, Arabizi) evaluated the same way.
-In progress: question answering that cites the original reviews, with tool calling chosen over full context and RAG.
+A question box answers questions about the reviews and cites the ones behind each sentence, using tool calling
+(chosen after comparing it with full context and RAG).
 
 Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_BUSINESS`.
 
@@ -21,9 +22,9 @@ Current scope: a single business (`Barbar`, 256 reviews), configurable via `CFI_
 | Data exploration | Done |
 | Gold labels (hand-labeled, blind) | Done: dev (102 reviews) and test (154 reviews) |
 | LLM sentiment and topic extraction | Done: prompt v4, Gemini chosen over local Qwen 2.5 7B, scored once on test |
-| Web app: overview, review explorer with highlighted evidence, model quality | Done (FastAPI, server-rendered) |
+| Web app: overview, review explorer with highlighted evidence, question box, model quality | Done (FastAPI, server-rendered) |
 | Embeddings and semantic search | Done, in the reviews page's search box: evaluation set ([18 base queries](eval/search_queries.csv), each as a keyword and a question in English, Arabic and Arabizi; relevance labeled by hand on all 256 reviews, following [guidelines](eval/search_guidelines.md)). Gemini embeddings chosen on dev queries over local BGE-M3 and keyword search (BM25); hybrid tested and not kept. **Test: nDCG@10 0.47** (BM25 0.17), recall@10 0.38; weakest on pure Arabizi and on dishes named once in long reviews. No "nothing found" threshold: scores of relevant and other reviews overlap, so the question answering stage decides ([details](docs/experiments.md)) |
-| Question answering with cited reviews | In progress: three systems compared on 20 dev questions with the same prompt rules: full context (all reviews in the prompt), RAG (top 10 reviews from semantic search) and tool calling (the model requests exact counts, reviews by topic or a search). Answers both correct and faithful to their citations: 10, 11 and 10 of 14, too close to call. **Tool calling chosen** by a rule set before the runs: it scales beyond a few hundred reviews. Its prompt was then improved in two rounds, from 10 to **12 of 14** answers correct and faithful on the same dev questions (the second version scored 9 and was not kept). Every cited ID was a review the model had really received, and all 6 unanswerable, off-topic and prompt injection questions were declined in every run. **Test: 10 of 14** correct and faithful on new questions (scored once): all 5 topic questions right, weaker on specific subjects such as grills. Known limits: some English answers to Arabic questions, and one summary written without reading any review. **Prompt injection hidden in reviews** (12 attacks on invented reviews, 3 runs each): question answering resisted all 6, but extraction followed 3 of 6, for example returning no topics. The app shows a fixed set of reviews, so this must be fixed before it accepts new ones. Next: a question box in the app ([questions](eval/qa_questions.csv), [details](docs/experiments.md)) |
+| Question answering with cited reviews | Done, in the app's Ask page: three systems compared on 20 dev questions with the same prompt rules: full context (all reviews in the prompt), RAG (top 10 reviews from semantic search) and tool calling (the model requests exact counts, reviews by topic or a search). Answers both correct and faithful to their citations: 10, 11 and 10 of 14, too close to call. **Tool calling chosen** by a rule set before the runs: it scales beyond a few hundred reviews. Its prompt was then improved in two rounds, from 10 to **12 of 14** answers correct and faithful on the same dev questions (the second version scored 9 and was not kept). Every cited ID was a review the model had really received, and all 6 unanswerable, off-topic and prompt injection questions were declined in every run. **Test: 10 of 14** correct and faithful on new questions (scored once): all 5 topic questions right, weaker on specific subjects such as grills. Known limits: some English answers to Arabic questions, and one summary written without reading any review. **Prompt injection hidden in reviews** (12 attacks on invented reviews, 3 runs each): question answering resisted all 6, but extraction followed 3 of 6, for example returning no topics. The app shows a fixed set of reviews, so this must be fixed before it accepts new ones ([questions](eval/qa_questions.csv), [details](docs/experiments.md)) |
 
 Full reasoning, results, and error analysis for every iteration: [docs/experiments.md](docs/experiments.md).
 
@@ -129,15 +130,22 @@ uv run uvicorn cfi.app:app --reload       # then open http://localhost:8000
 uv run pytest                             # tests
 ```
 
-Three pages, rendered on the server from the stored predictions (the app never calls the LLM):
+Four pages, rendered on the server. Sentiment and topics come from the stored predictions; only the Ask page calls the LLM:
 
 - **Overview**: sentiment split, praise and complaints per topic, top complaints quoted from reviews.
 - **Reviews**: filter by sentiment, topic, and praise or complaint, and search by meaning in any language
   (the 10 best matches; only the typed query is sent to Gemini, and the box falls back to exact text when
   Gemini is unavailable). The model's evidence is highlighted in each review (green praise, red complaint).
+- **Ask**: type a question in English or Arabic. The LLM requests counts and reviews through read-only tools, and
+  each sentence of the answer links to its evidence. Code checks that evidence before anything is shown: a sentence
+  citing a review the model never received, or a count no tool returned, is removed. Each new question costs about
+  $0.002, so length and number of questions are limited (per visitor and in total), and repeated ones are free.
+  Questions are sent to Gemini and are not saved to disk.
 - **Model quality**: dev and test scores against the hand labels, and every review where they disagree.
 
 The same data is available as JSON under `/api/...`; `/docs` lists the endpoints.
+
+![Ask page: "How is the service?" answered with counts and links to the cited reviews](docs/images/ask.png)
 
 ![Search by meaning: an English query finds Arabic reviews about slow or bad service](docs/images/search.png)
 
