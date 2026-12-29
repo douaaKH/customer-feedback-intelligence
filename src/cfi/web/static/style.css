@@ -114,6 +114,20 @@ mark { color: inherit; padding: 0 0.15rem; border-radius: 3px; }
 .chip.label_only { border-style: dotted; opacity: 0.75; }
 .chip small { font-size: 0.7rem; color: var(--muted); margin-left: 0.2rem; }
 
+/* Ask page */
+.ask-form { display: flex; gap: 0.5rem; }
+.ask-form input { flex: 1; min-width: 0; }
+.ask-form input, .ask-form button { font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; }
+.ask-form button { background: var(--text); color: white; cursor: pointer; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.6rem; }
+.examples button { font: inherit; font-size: 0.85rem; padding: 0.15rem 0.7rem; border: 1px solid var(--border); border-radius: 999px; background: white; cursor: pointer; }
+.answer { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem; margin: 1rem 0; }
+.answer p { margin: 0.25rem 0; }
+.answer ul { margin: 0.5rem 0; padding: 0; list-style: none; }
+.answer li { margin: 0.8rem 0; }
+.sources { display: flex; flex-wrap: wrap; gap: 0.6rem; color: var(--muted); }
+.review-card:target { border-color: var(--text); }
+
 @media (max-width: 640px) {
   .tiles { grid-template-columns: repeat(2, 1fr); }
   .complaint { grid-template-columns: 1fr; }

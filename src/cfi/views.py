@@ -4,6 +4,8 @@ store.py says what is true about the data; this module only decides how to show 
 plain Python, so the pages need no JavaScript and the logic can be tested without a browser.
 """
 
+from cfi.labeling import SENTIMENTS
+
 
 def segments(text: str, aspects: list[dict]) -> list[dict]:
     """Cut a review into pieces, each marked as praise, complaint or plain text, for highlighting.
@@ -64,3 +66,24 @@ def tag_diff(predicted: list[str], gold: list[str]) -> list[dict]:
 
 def percent(part: int, total: int) -> int:
     return round(100 * part / total) if total else 0
+
+
+def count_links(counts: dict[str, int]) -> list[dict]:
+    """The counts behind a claim, in words, each linking to exactly the reviews it counts.
+
+    {"service-": 8} → [{"label": "8 complaining about service", "href": "/reviews?topic=service&polarity=negative"}]
+    """
+    links = []
+    for key, n in counts.items():
+        if key == "total":
+            label, href = f"{n} reviews in total", "/reviews"
+        elif key in SENTIMENTS:
+            label, href = f"{n} {key} reviews", f"/reviews?sentiment={key}"
+        elif key.endswith("+"):
+            label, href = f"{n} praising {key[:-1]}", f"/reviews?topic={key[:-1]}&polarity=positive"
+        elif key.endswith("-"):
+            label, href = f"{n} complaining about {key[:-1]}", f"/reviews?topic={key[:-1]}&polarity=negative"
+        else:
+            label, href = f"{n} about {key}", f"/reviews?topic={key}"
+        links.append({"label": label, "href": href})
+    return links

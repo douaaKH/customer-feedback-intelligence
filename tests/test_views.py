@@ -1,6 +1,6 @@
 """Tests for views.py: highlighting pieces and chart widths."""
 
-from cfi.views import chart_rows, percent, segments, tag_diff
+from cfi.views import chart_rows, count_links, percent, segments, tag_diff
 
 TEXT = "اكل طيب بس المكان مزدحم"
 
@@ -67,3 +67,11 @@ def test_tag_diff_marks_extra_and_missed_tags():
 def test_percent():
     assert percent(210, 256) == 82
     assert percent(0, 0) == 0
+
+
+def test_count_links_open_the_reviews_they_count():
+    links = count_links({"total": 9, "positive": 5, "price-": 2, "price+": 1, "price": 3})
+    assert [link["href"] for link in links] == [
+        "/reviews", "/reviews?sentiment=positive", "/reviews?topic=price&polarity=negative",
+        "/reviews?topic=price&polarity=positive", "/reviews?topic=price"]
+    assert links[2]["label"] == "2 complaining about price"

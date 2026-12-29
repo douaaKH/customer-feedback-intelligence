@@ -4,6 +4,8 @@
 404 = not found, 422 = invalid filter) and the data that comes back.
 """
 
+import os
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -177,3 +179,15 @@ def test_reviews_page_search_by_meaning(meaning_client):
 def test_reviews_page_says_when_text_search_was_used(client):
     assert "searched by exact text" in client.get("/reviews", params={"q": "وجبه"}).text
     assert "searched by exact text" not in client.get("/reviews").text
+
+
+def test_css_address_changes_when_the_file_changes(client, monkeypatch, tmp_path):
+    """Otherwise browsers keep showing the old design from their saved copy."""
+    css = tmp_path / "static" / "style.css"
+    css.parent.mkdir()
+    css.write_text("")
+    monkeypatch.setattr("cfi.app.WEB_DIR", tmp_path)
+    for changed_at in (1000, 2000):
+        os.utime(css, (changed_at, changed_at))
+        assert f"style.css?v={changed_at}" in client.get("/").text
+    assert client.get("/static/style.css?v=2000").status_code == 200

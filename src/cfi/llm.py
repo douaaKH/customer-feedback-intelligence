@@ -16,16 +16,21 @@ class LLM:
     (model, messages, parameters), so re-running an experiment never re-calls the API
     and changing the prompt or model naturally produces new calls. Each entry also keeps the
     token usage and latency of the original call (absent in entries cached before they were recorded).
+
+    `live=True` is for the app, where a visitor is waiting: nothing is read from or written to the cache
+    file, calls are not spaced out (LLM_RPM), and a slow or refused call gives up sooner.
     """
 
-    def __init__(self, model: str | None = None):
+    def __init__(self, model: str | None = None, live: bool = False):
         self.model = model or config.LLM_MODEL
         if not (config.LLM_BASE_URL and config.LLM_API_KEY and self.model):
             raise RuntimeError("Set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env")
-        self.client = OpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY, max_retries=5)
-        self.min_interval = 60 / config.LLM_RPM if config.LLM_RPM else 0
+        self.client = OpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY,
+                             **({"max_retries": 1, "timeout": 30} if live else {"max_retries": 5}))
+        self.live = live
+        self.min_interval = 60 / config.LLM_RPM if config.LLM_RPM and not live else 0
         self._last_call = 0.0
-        self._cache = self._load_cache()
+        self._cache = {} if live else self._load_cache()
         self.last_meta: dict = {}  # usage and latency of the most recent request (original call if cached)
 
     def complete_json(self, system: str, user: str, run: int = 1, max_tokens: int | None = None) -> dict:
@@ -102,6 +107,8 @@ class LLM:
         if whole:  # conversations with tools need more than the text (see chat)
             entry["message"] = message.model_dump(exclude_none=True)
         self._cache[key] = entry
+        if self.live:
+            return
         CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
         with CACHE_PATH.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")

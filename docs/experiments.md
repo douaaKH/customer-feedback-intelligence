@@ -1225,3 +1225,26 @@ accepts new reviews, it needs a new extraction prompt (first idea: the "data, no
 labels and on these attacks. System C is not changed.
 
 Next: `POST /api/ask` with the §14 limits and a question box in the UI.
+
+## 20. Question box in the app (2026-12-29)
+
+System C with `qa_v3`, unchanged, behind the guardrails of §14. Page `/ask` and `POST /api/ask`; code in `cfi.ask`.
+
+- **POST only.** A new question costs money, and links and crawlers send GET. Opening `/ask` never calls the model.
+- **Checks on the answer:** a claim is removed if it has no evidence, cites a review that C did not receive, or gives a
+  count that no tool returned. If no claim is left, the page says that it has no reliable answer. This blocks the worst
+  test error (§18, a summary with no tool call). Not checked: a number written only inside the sentence.
+- **Effect of the checks on the saved dev answers:** no claim removed, so the dev grades (§17) still describe the app.
+
+| Limit | Value |
+|---|---|
+| Question length | 200 characters |
+| Per visitor (IP address) | 5 per minute, 20 per 24 hours |
+| All visitors | 200 per 24 hours, about $0.40 at the average cost of §18 |
+
+- **In memory only:** counters and the last 200 answers (shared by all visitors, so a repeated question is free). A
+  restart clears both. The app writes no question, and no vector of a question, to the experiment caches.
+- **No waiting between calls:** `LLM_RPM` is for experiments. The app ignores it, and shows a "try again later" sentence
+  if the provider refuses a call.
+- **Before going public:** a spending limit at the provider, and behind a proxy, uvicorn must be told to trust it
+  (`--forwarded-allow-ips`), or all visitors would share one IP address and one limit.

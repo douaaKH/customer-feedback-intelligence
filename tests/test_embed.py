@@ -88,3 +88,13 @@ def test_missing_counts_distinct_uncached_texts(client, tmp_path):
     assert embedder.missing(["الاكل طيب", "الاكل طيب", "خدمة سيئة"]) == 2
     embedder.embed(["الاكل طيب"])
     assert embedder.missing(["الاكل طيب", "خدمة سيئة"]) == 1
+
+
+def test_save_false_reads_the_cache_file_but_never_writes_it(tmp_path):
+    first, second = list(VECTORS)[:2]
+    Embedder("bge-m3", client=FakeClient(), cache_dir=tmp_path).embed([first])
+    before = next(tmp_path.iterdir()).read_bytes()
+    embedder = Embedder("bge-m3", client=FakeClient(), cache_dir=tmp_path, save=False)
+    embedder.embed([first, second])
+    assert embedder.new_texts == 1  # `first` came from the file
+    assert next(tmp_path.iterdir()).read_bytes() == before

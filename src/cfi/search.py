@@ -102,13 +102,15 @@ class HybridSearch:
 SEARCH_MODEL = "gemini"
 
 
-def cached_index(ids: list[int], texts: list[str], model: str = SEARCH_MODEL) -> EmbeddingSearch:
+def cached_index(ids: list[int], texts: list[str], model: str = SEARCH_MODEL,
+                 save: bool = True) -> EmbeddingSearch:
     """The app's search, built only from cached review vectors, so it never makes a user wait.
 
     Raises if a review is not embedded yet (the app then falls back to text search) or if there is no
     API key. `python -m cfi.search index` embeds the reviews once.
+    `save=False` keeps the vectors of new queries in memory only.
     """
-    embedder = Embedder(model)
+    embedder = Embedder(model, save=save)
     missing = embedder.missing(texts)
     if missing:
         raise LookupError(f"{missing} reviews not embedded yet: run `uv run python -m cfi.search index`")

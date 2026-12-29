@@ -34,7 +34,9 @@ def unit(vectors: np.ndarray) -> np.ndarray:
 
 
 class Embedder:
-    def __init__(self, name: str, client=None, cache_dir=config.PROCESSED_DIR):
+    def __init__(self, name: str, client=None, cache_dir=config.PROCESSED_DIR, save: bool = True):
+        """`save=False`: new vectors stay in memory, the cache file is only read (the app)."""
+        self.save = save
         base_url, api_key, self.model = MODELS[name]()
         self.texts_per_minute = TEXTS_PER_MINUTE.get(name)
         self.batch_size = min(BATCH_SIZE, self.texts_per_minute // 2) if self.texts_per_minute else BATCH_SIZE
@@ -88,6 +90,8 @@ class Embedder:
         return dict(zip(data["keys"].tolist(), data["vectors"]))
 
     def _save_cache(self) -> None:
+        if not self.save:
+            return
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
         keys = list(self._cache)
         np.savez(self.cache_path, keys=np.array(keys), vectors=np.stack([self._cache[k] for k in keys]))

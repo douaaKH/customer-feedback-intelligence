@@ -44,30 +44,7 @@
 </p>
 
 {% for item in items %}
-  {% set r = item.review %}
-  {% set p = r.prediction %}
-  <article class="review-card">
-    <div class="review-meta">
-      <span class="muted">#{{ r.review_id }} · {{ r.split }} · <span title="star rating">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }}</span></span>
-      {% if p.sentiment %}<span class="badge {{ p.sentiment }}">{{ p.sentiment }}</span>{% endif %}
-    </div>
-    <p class="review-text" dir="rtl" lang="ar">
-      {%- for piece in item.pieces -%}
-        {%- if piece.sentiment -%}<mark class="{{ piece.sentiment }}-bg">{{ piece.text }}</mark>
-        {%- else -%}{{ piece.text }}{%- endif -%}
-      {%- endfor -%}
-    </p>
-    <div class="chips">
-      {% for tag in p.topics %}
-        {% set positive = tag.endswith("+") %}
-        <a class="chip {{ 'positive' if positive else 'negative' }}"
-           href="/reviews?topic={{ tag[:-1] }}&polarity={{ 'positive' if positive else 'negative' }}">
-          {{ tag[:-1] }} {{ "+" if positive else "−" }}</a>
-      {% else %}
-        <span class="muted small">no specific topic</span>
-      {% endfor %}
-    </div>
-  </article>
+  {% include "_review_card.html" %}
 {% else %}
   <p class="muted">No review matches these filters.</p>
 {% endfor %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set active = "ask" %}
+{% block title %}Ask{% endblock %}
+
+{% block content %}
+<h1>Ask the reviews</h1>
+
+{# POST, not GET: a new question costs money, so it must never be a link that a crawler can follow #}
+<form class="ask-form" method="post" action="/ask">
+  <input type="text" name="question" value="{{ question }}" dir="auto" maxlength="{{ max_chars }}" required
+         aria-label="Your question" placeholder="Ask about {{ data.business }}, in English or Arabic">
+  <button type="submit">Ask</button>
+</form>
+<form class="examples" method="post" action="/ask">
+  <span class="muted small">Try:</span>
+  {% for example in examples %}
+    <button type="submit" name="question" value="{{ example }}" dir="auto">{{ example }}</button>
+  {% endfor %}
+</form>
+<p class="muted small">
+  An answer takes a few seconds. Questions are sent to Google's Gemini, so leave out personal information.
+  Answers are written by AI and can be wrong: check the reviews below each one.
+</p>
+
+{% if error %}
+  <p class="answer" role="alert">{{ error }}</p>
+{% elif answer %}
+  <section class="answer">
+    <p class="muted small" dir="auto">{{ question }}</p>
+    {% if answer.message %}
+      <p>{{ answer.message }}</p>
+    {% else %}
+      <ul>
+        {% for claim in claims %}
+          <li dir="auto">{{ claim.text }}
+            <div class="sources small" dir="ltr">
+              {% for c in claim.counts %}<a href="{{ c.href }}">{{ c.label }}</a>{% endfor %}
+              {% for id in claim.review_ids %}<a href="#review-{{ id }}">#{{ id }}</a>{% endfor %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if answer.removed %}
+        <p class="muted small">{{ answer.removed }} sentence{{ "" if answer.removed == 1 else "s" }} removed: the evidence did not match the reviews.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {% if items %}
+    <h2>Reviews cited</h2>
+    {% for item in items %}
+      {% include "_review_card.html" %}
+    {% endfor %}
+  {% endif %}
+{% endif %}
+{% endblock %}
